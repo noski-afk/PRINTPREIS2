@@ -202,7 +202,7 @@ let materials=load("pp_materials",defaults).map((m,i)=>({...m,id:m.id||("materia
 const printerProfiles={x1c:{name:"Bambu Lab X1 Carbon",pla:105,machine:0.25},a1mini:{name:"Bambu Lab A1 mini",pla:80,machine:0.25},a1:{name:"Bambu Lab A1",pla:95,machine:0.25},p1p:{name:"Bambu Lab P1P",pla:110,machine:0.25},p1s:{name:"Bambu Lab P1S",pla:105,machine:0.25},x1e:{name:"Bambu Lab X1E",pla:185,machine:0.25}};
 function saveCustomPrinters(){localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));window.dispatchEvent(new CustomEvent("printpreis-printers-changed"));}
 window.PRINTPREIS_PRINTERS={get:()=>customPrinters,replace(list){customPrinters=Array.isArray(list)?list:[];localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinterSuggestions();renderPrinters();if(allPrinters()[$("printer").value])applyPrinter();}};
-window.PRINTPREIS_DATA={getMaterials:()=>materials,getOrders:()=>orders,replaceMaterials(list){materials=Array.isArray(list)?list:[];localStorage.setItem("pp_materials",JSON.stringify(materials));renderMaterialOptions();},replaceOrders(list){orders=Array.isArray(list)?list:[];localStorage.setItem("pp_orders",JSON.stringify(orders));renderOrders();}};
+window.PRINTPREIS_DATA={getMaterials:()=>materials,getOrders:()=>orders,getDefaultMaterials:()=>defaults.map(m=>({...m})),replaceMaterials(list){materials=Array.isArray(list)?list:[];localStorage.setItem("pp_materials",JSON.stringify(materials));renderMaterialOptions();},replaceOrders(list){orders=Array.isArray(list)?list:[];localStorage.setItem("pp_orders",JSON.stringify(orders));renderOrders();}};
 function allPrinters(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const base=Object.fromEntries(Object.entries(printerProfiles).filter(([id])=>!added.includes(id)));return {...base,...Object.fromEntries(customPrinters.map(p=>[p.id,{name:p.name,pla:p.power,machine:Number(p.machine??0.25)}]))};}
 function renderPrinterOptions(){const select=$("printer"),old=select.value,all=allPrinters();select.innerHTML=Object.entries(all).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join("");if(all[old])select.value=old;else select.value="x1c";}
 function renderPrinterSuggestions(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const suggestions=Object.entries(printerProfiles).filter(([id])=>!added.includes(id));$("printerSuggestions").innerHTML=suggestions.length?suggestions.map(([id,p])=>`<div class="item"><div><b>${esc(p.name)}</b><small>${p.pla} W Richtwert · ${Number(p.machine).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><button class="btn primary" data-printer-add-preset="${esc(id)}" aria-label="Drucker hinzufügen">＋</button></div>`).join(""):'<p class="note">Alle vorgeschlagenen Modelle wurden bereits hinzugefügt.</p>';document.querySelectorAll("[data-printer-add-preset]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerAddPreset,p=printerProfiles[id];if(!p||customPrinters.some(x=>x.sourcePreset===id))return;const newId="custom_"+Date.now().toString(36);customPrinters.push({id:newId,name:p.name,power:p.pla,machine:p.machine,sourcePreset:id});saveCustomPrinters();renderPrinterOptions();renderPrinterSuggestions();renderPrinters();$("printer").value=newId;applyPrinter();});}
@@ -303,7 +303,22 @@ async function loadAndSyncPrinters(userId) {
   } catch (error) { printerSyncStatus("Cloud-Synchronisierung nicht möglich: " + error.message); }
 }
 window.addEventListener("printpreis-printers-changed",()=>{ if (printerSyncUser) syncPrinterChanges(printerSyncUser); });
-let materialSyncUser=null,materialSyncBusy=false,orderSyncUser=null,orderSyncBusy=false;
+let materialSyncUser=null,materialSyncBusy=false,orderSyncUser=null,orderSyncBusy=false,dataOwner=null;
+function ensureDataOwner(userId){
+ const owner=localStorage.getItem("pp_data_owner");
+ if(owner&&owner!==userId){
+  localStorage.setItem("pp_materials_user_"+owner,JSON.stringify(window.PRINTPREIS_DATA.getMaterials()));
+  localStorage.setItem("pp_orders_user_"+owner,JSON.stringify(window.PRINTPREIS_DATA.getOrders()));
+  let mats=[],savedOrders=[];
+  try{mats=JSON.parse(localStorage.getItem("pp_materials_user_"+userId)||"null");}catch{}
+  try{savedOrders=JSON.parse(localStorage.getItem("pp_orders_user_"+userId)||"[]");}catch{}
+  window.PRINTPREIS_DATA.replaceMaterials(Array.isArray(mats)&&mats.length?mats:window.PRINTPREIS_DATA.getDefaultMaterials());
+  window.PRINTPREIS_DATA.replaceOrders(Array.isArray(savedOrders)?savedOrders:[]);
+ }else if(!owner){localStorage.setItem("pp_data_owner",userId);}
+ dataOwner=userId;localStorage.setItem("pp_data_owner",userId);
+ localStorage.setItem("pp_materials_user_"+userId,JSON.stringify(window.PRINTPREIS_DATA.getMaterials()));
+ localStorage.setItem("pp_orders_user_"+userId,JSON.stringify(window.PRINTPREIS_DATA.getOrders()));
+}
 async function syncMaterialChanges(userId){
  if(!userId||materialSyncBusy||materialSyncUser!==userId||!$auth("pref-materials-sync").checked||!window.PRINTPREIS_DATA)return;
  materialSyncBusy=true;
@@ -349,8 +364,8 @@ async function loadAndSyncOrders(userId){
   await syncOrderChanges(userId);
  }catch(error){$auth("preferences-message").textContent="Aufträge konnten nicht synchronisiert werden: "+error.message;}
 }
-window.addEventListener("printpreis-materials-changed",()=>{if(materialSyncUser)syncMaterialChanges(materialSyncUser);});
-window.addEventListener("printpreis-orders-changed",()=>{if(orderSyncUser)syncOrderChanges(orderSyncUser);});
+window.addEventListener("printpreis-materials-changed",()=>{if(dataOwner)localStorage.setItem("pp_materials_user_"+dataOwner,JSON.stringify(window.PRINTPREIS_DATA.getMaterials()));if(materialSyncUser)syncMaterialChanges(materialSyncUser);});
+window.addEventListener("printpreis-orders-changed",()=>{if(dataOwner)localStorage.setItem("pp_orders_user_"+dataOwner,JSON.stringify(window.PRINTPREIS_DATA.getOrders()));if(orderSyncUser)syncOrderChanges(orderSyncUser);});
 
 const $auth = id => document.getElementById(id);
 let activeProfileUser = null;
@@ -376,6 +391,7 @@ function showSession(session) {
   $auth("profile-email").textContent = loggedIn ? session.user.email : "Bitte anmelden, um dein Profil zu verwalten.";
   if (loggedIn) {
     if (activeProfileUser !== session.user.id) {
+      ensureDataOwner(session.user.id);
       loadAndSyncPrinters(session.user.id);
       activeProfileUser = session.user.id;
       profileEdited = false;
@@ -385,6 +401,7 @@ function showSession(session) {
     printerSyncUser = null;
     materialSyncUser = null;
     orderSyncUser = null;
+    dataOwner = null;
     printerSyncStatus("Melde dich an, um deine Druckerprofile geräteübergreifend zu synchronisieren.");
     activeProfileUser = null;
     profileEdited = false;
