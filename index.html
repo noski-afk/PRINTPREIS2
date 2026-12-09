@@ -122,6 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
 <section id="view-printers" class="hidden">
  <div class="page-top"><h1>Meine Drucker</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
  <p class="section-hint">Füge vorgeschlagene Modelle mit + hinzu oder lege eigene Drucker an. Deine Drucker kannst du jederzeit gesammelt in den Einstellungen bearbeiten.</p>
+ <p class="note" id="printerSyncStatus" aria-live="polite">Druckerprofile werden mit deinem Konto synchronisiert.</p>
  <div class="panel"><h2>Vorgeschlagene Drucker</h2><div id="printerSuggestions"></div></div>
  <div class="panel"><h2>Meine Drucker</h2><div id="printerList"></div></div>
  <div class="panel"><h2>Eigenen Drucker manuell hinzufügen</h2><div class="grid">
@@ -190,13 +191,15 @@ const $=id=>document.getElementById(id);
 const defaults=[{name:"PLA",price:25},{name:"PETG",price:28},{name:"ABS",price:24},{name:"TPU",price:32}];
 let materials=load("pp_materials",defaults),orders=load("pp_orders",[]),last=null,customPrinters=load("pp_custom_printers",[]);
 const printerProfiles={x1c:{name:"Bambu Lab X1 Carbon",pla:105,machine:0.25},a1mini:{name:"Bambu Lab A1 mini",pla:80,machine:0.25},a1:{name:"Bambu Lab A1",pla:95,machine:0.25},p1p:{name:"Bambu Lab P1P",pla:110,machine:0.25},p1s:{name:"Bambu Lab P1S",pla:105,machine:0.25},x1e:{name:"Bambu Lab X1E",pla:185,machine:0.25}};
+function saveCustomPrinters(){saveCustomPrinters();window.dispatchEvent(new CustomEvent("printpreis-printers-changed"));}
+window.PRINTPREIS_PRINTERS={get:()=>customPrinters,replace(list){customPrinters=Array.isArray(list)?list:[];localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinterSuggestions();renderPrinters();if(allPrinters()[$("printer").value])applyPrinter();}};
 function allPrinters(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const base=Object.fromEntries(Object.entries(printerProfiles).filter(([id])=>!added.includes(id)));return {...base,...Object.fromEntries(customPrinters.map(p=>[p.id,{name:p.name,pla:p.power,machine:Number(p.machine??0.25)}]))};}
 function renderPrinterOptions(){const select=$("printer"),old=select.value,all=allPrinters();select.innerHTML=Object.entries(all).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join("");if(all[old])select.value=old;else select.value="x1c";}
-function renderPrinterSuggestions(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const suggestions=Object.entries(printerProfiles).filter(([id])=>!added.includes(id));$("printerSuggestions").innerHTML=suggestions.length?suggestions.map(([id,p])=>`<div class="item"><div><b>${esc(p.name)}</b><small>${p.pla} W Richtwert · ${Number(p.machine).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><button class="btn primary" data-printer-add-preset="${esc(id)}" aria-label="Drucker hinzufügen">＋</button></div>`).join(""):'<p class="note">Alle vorgeschlagenen Modelle wurden bereits hinzugefügt.</p>';document.querySelectorAll("[data-printer-add-preset]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerAddPreset,p=printerProfiles[id];if(!p||customPrinters.some(x=>x.sourcePreset===id))return;const newId="custom_"+Date.now().toString(36);customPrinters.push({id:newId,name:p.name,power:p.pla,machine:p.machine,sourcePreset:id});localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinterSuggestions();renderPrinters();$("printer").value=newId;applyPrinter();});}
+function renderPrinterSuggestions(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const suggestions=Object.entries(printerProfiles).filter(([id])=>!added.includes(id));$("printerSuggestions").innerHTML=suggestions.length?suggestions.map(([id,p])=>`<div class="item"><div><b>${esc(p.name)}</b><small>${p.pla} W Richtwert · ${Number(p.machine).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><button class="btn primary" data-printer-add-preset="${esc(id)}" aria-label="Drucker hinzufügen">＋</button></div>`).join(""):'<p class="note">Alle vorgeschlagenen Modelle wurden bereits hinzugefügt.</p>';document.querySelectorAll("[data-printer-add-preset]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerAddPreset,p=printerProfiles[id];if(!p||customPrinters.some(x=>x.sourcePreset===id))return;const newId="custom_"+Date.now().toString(36);customPrinters.push({id:newId,name:p.name,power:p.pla,machine:p.machine,sourcePreset:id});saveCustomPrinters();renderPrinterOptions();renderPrinterSuggestions();renderPrinters();$("printer").value=newId;applyPrinter();});}
 function openPrinterEditor(id){const p=customPrinters.find(x=>x.id===id);if(!p)return;$("editPrinterId").value=id;$("editPrinterName").value=p.name;$("editPrinterPower").value=p.power;$("editPrinterMachine").value=Number(p.machine??0.25);$("printerEditMessage").textContent="";$("printerEditor").classList.remove("hidden");$("printerEditor").scrollIntoView({behavior:"smooth",block:"center"});}
 function closePrinterEditor(){$("printerEditor").classList.add("hidden");$("editPrinterId").value="";}
-function renderPrinters(){$("printerList").innerHTML=customPrinters.length?customPrinters.map(p=>`<div class="item"><div style="min-width:0"><b>${esc(p.name)}</b><small>${p.power} W durchschnittlich · ${Number(p.machine??0.25).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><div class="actions" style="flex:0 0 auto"><button class="btn" data-printer-settings="${esc(p.id)}">Einstellungen</button><button class="btn danger" data-printer-remove="${esc(p.id)}">Löschen</button></div></div>`).join(""):'<p class="note">Noch keine eigenen Drucker hinzugefügt. Wähle oben einen Vorschlag mit + aus oder lege unten ein eigenes Modell an.</p>';document.querySelectorAll("[data-printer-settings]").forEach(b=>b.onclick=()=>openPrinterEditor(b.dataset.printerSettings));document.querySelectorAll("[data-printer-remove]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerRemove,p=customPrinters.find(x=>x.id===id);if(!p||!confirm("Möchtest du den Drucker „"+p.name+"“ wirklich löschen?"))return;const wasSelected=$("printer").value===id;customPrinters=customPrinters.filter(x=>x.id!==id);localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));closePrinterEditor();renderPrinterOptions();renderPrinterSuggestions();renderPrinters();if(wasSelected)$("printer").value="x1c";applyPrinter();});}
-$("savePrinterEdit").onclick=()=>{const id=$("editPrinterId").value,p=customPrinters.find(x=>x.id===id),name=$("editPrinterName").value.trim(),power=Number($("editPrinterPower").value),machine=Number($("editPrinterMachine").value);if(!p)return closePrinterEditor();if(!name){$("printerEditMessage").textContent="Bitte einen Modellnamen eingeben.";return;}if(!Number.isFinite(power)||power<1||power>5000){$("printerEditMessage").textContent="Der Verbrauch muss zwischen 1 und 5000 Watt liegen.";return;}if(!Number.isFinite(machine)||machine<0||machine>1000){$("printerEditMessage").textContent="Die Maschinenkosten müssen zwischen 0 und 1000 Euro pro Stunde liegen.";return;}p.name=name;p.power=power;p.machine=machine;localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinters();renderPrinterSuggestions();if($("printer").value===id)applyPrinter();closePrinterEditor();};
+function renderPrinters(){$("printerList").innerHTML=customPrinters.length?customPrinters.map(p=>`<div class="item"><div style="min-width:0"><b>${esc(p.name)}</b><small>${p.power} W durchschnittlich · ${Number(p.machine??0.25).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><div class="actions" style="flex:0 0 auto"><button class="btn" data-printer-settings="${esc(p.id)}">Einstellungen</button><button class="btn danger" data-printer-remove="${esc(p.id)}">Löschen</button></div></div>`).join(""):'<p class="note">Noch keine eigenen Drucker hinzugefügt. Wähle oben einen Vorschlag mit + aus oder lege unten ein eigenes Modell an.</p>';document.querySelectorAll("[data-printer-settings]").forEach(b=>b.onclick=()=>openPrinterEditor(b.dataset.printerSettings));document.querySelectorAll("[data-printer-remove]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerRemove,p=customPrinters.find(x=>x.id===id);if(!p||!confirm("Möchtest du den Drucker „"+p.name+"“ wirklich löschen?"))return;const wasSelected=$("printer").value===id;customPrinters=customPrinters.filter(x=>x.id!==id);saveCustomPrinters();closePrinterEditor();renderPrinterOptions();renderPrinterSuggestions();renderPrinters();if(wasSelected)$("printer").value="x1c";applyPrinter();});}
+$("savePrinterEdit").onclick=()=>{const id=$("editPrinterId").value,p=customPrinters.find(x=>x.id===id),name=$("editPrinterName").value.trim(),power=Number($("editPrinterPower").value),machine=Number($("editPrinterMachine").value);if(!p)return closePrinterEditor();if(!name){$("printerEditMessage").textContent="Bitte einen Modellnamen eingeben.";return;}if(!Number.isFinite(power)||power<1||power>5000){$("printerEditMessage").textContent="Der Verbrauch muss zwischen 1 und 5000 Watt liegen.";return;}if(!Number.isFinite(machine)||machine<0||machine>1000){$("printerEditMessage").textContent="Die Maschinenkosten müssen zwischen 0 und 1000 Euro pro Stunde liegen.";return;}p.name=name;p.power=power;p.machine=machine;saveCustomPrinters();renderPrinterOptions();renderPrinters();renderPrinterSuggestions();if($("printer").value===id)applyPrinter();closePrinterEditor();};
 $("cancelPrinterEdit").onclick=closePrinterEditor;
 function applyPrinter(){const key=$("printer").value,profile=allPrinters()[key];if(profile){$("power").value=profile.pla;$("machine").value=Number(profile.machine??0.25);$("printer-hint").textContent=profile.name+": Richtwert für PLA im Druckbetrieb ("+profile.pla+" W). Maschinenkosten: "+Number(profile.machine??0.25).toFixed(2)+" €/Std. Beide Werte kannst du im Kalkulator manuell anpassen.";}else{$("printer-hint").textContent="Trage den durchschnittlichen Verbrauch deines Druckers in Watt ein. Maschinenkosten kannst du im Kalkulator anpassen.";}calc();}
 function load(k,f){try{let v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}}
@@ -238,7 +241,7 @@ function navigate(view){
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 ["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
 $("printer").addEventListener("change",applyPrinter);
-$("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=Number($("newPrinterPower").value);if(!name||!Number.isFinite(power)||power<=0||power>5000){alert("Bitte Modellname und einen gültigen Verbrauch zwischen 1 und 5000 Watt eingeben.");return;}const machine=Number($("newPrinterMachine").value);if(!Number.isFinite(machine)||machine<0||machine>1000){alert("Bitte gültige Maschinenkosten zwischen 0 und 1000 Euro pro Stunde eingeben.");return;}const id="custom_"+Date.now().toString(36);customPrinters.push({id,name,power,machine});localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));$("newPrinterName").value="";$("newPrinterPower").value="120";$("newPrinterMachine").value="0.25";renderPrinterOptions();renderPrinterSuggestions();$("printer").value=id;applyPrinter();renderPrinters();};
+$("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=Number($("newPrinterPower").value);if(!name||!Number.isFinite(power)||power<=0||power>5000){alert("Bitte Modellname und einen gültigen Verbrauch zwischen 1 und 5000 Watt eingeben.");return;}const machine=Number($("newPrinterMachine").value);if(!Number.isFinite(machine)||machine<0||machine>1000){alert("Bitte gültige Maschinenkosten zwischen 0 und 1000 Euro pro Stunde eingeben.");return;}const id="custom_"+Date.now().toString(36);customPrinters.push({id,name,power,machine});saveCustomPrinters();$("newPrinterName").value="";$("newPrinterPower").value="120";$("newPrinterMachine").value="0.25";renderPrinterOptions();renderPrinterSuggestions();$("printer").value=id;applyPrinter();renderPrinters();};
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
@@ -256,6 +259,38 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://rilpycrzcwztbicimqkr.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xOw0jjxzR7ySg7-0QhfSxw_sSTeXgAB";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let printerSyncUser = null;
+let printerSyncBusy = false;
+const printerSyncStatus = text => { const el=$auth("printerSyncStatus"); if(el) el.textContent=text; };
+async function syncPrinterChanges(userId) {
+  if (!userId || printerSyncBusy || printerSyncUser !== userId || !window.PRINTPREIS_PRINTERS) return;
+  printerSyncBusy = true;
+  try {
+    const local = window.PRINTPREIS_PRINTERS.get();
+    const payload = local.map(p => ({ user_id:userId, external_id:String(p.id), source_preset:p.sourcePreset || null, name:p.name, power_kw:Number(p.power)/1000, machine_cost_per_hour:Number(p.machine ?? 0.25) }));
+    if (payload.length) { const { error } = await supabase.from("printers").upsert(payload,{onConflict:"user_id,external_id"}); if (error) throw error; }
+    const { data: remote, error: readError } = await supabase.from("printers").select("id,external_id").eq("user_id",userId);
+    if (readError) throw readError;
+    const keep = new Set(local.map(p=>String(p.id)));
+    for (const row of (remote || [])) if (!keep.has(String(row.external_id || ""))) { const { error } = await supabase.from("printers").delete().eq("user_id",userId).eq("id",row.id); if (error) throw error; }
+    printerSyncStatus("Druckerprofile sind in deinem Konto gesichert.");
+  } catch (error) { printerSyncStatus("Cloud-Synchronisierung der Drucker fehlgeschlagen: " + error.message); }
+  finally { printerSyncBusy = false; }
+}
+async function loadAndSyncPrinters(userId) {
+  printerSyncUser = userId;
+  printerSyncStatus("Druckerprofile werden aus der Cloud geladen …");
+  try {
+    const { data: remote, error } = await supabase.from("printers").select("id,external_id,source_preset,name,power_kw,machine_cost_per_hour").eq("user_id",userId);
+    if (error) throw error;
+    const local = window.PRINTPREIS_PRINTERS?.get() || [];
+    const merged = new Map(local.map(p=>[String(p.id),p]));
+    for (const row of (remote || [])) if (row.external_id) merged.set(String(row.external_id),{id:String(row.external_id),name:row.name,power:Number(row.power_kw)*1000,machine:Number(row.machine_cost_per_hour ?? 0.25),...(row.source_preset?{sourcePreset:row.source_preset}:{})});
+    window.PRINTPREIS_PRINTERS.replace([...merged.values()]);
+    await syncPrinterChanges(userId);
+  } catch (error) { printerSyncStatus("Cloud-Synchronisierung nicht möglich: " + error.message); }
+}
+window.addEventListener("printpreis-printers-changed",()=>{ if (printerSyncUser) syncPrinterChanges(printerSyncUser); });
 const $auth = id => document.getElementById(id);
 let activeProfileUser = null;
 let profileEdited = false;
@@ -279,11 +314,14 @@ function showSession(session) {
   $auth("profile-email").textContent = loggedIn ? session.user.email : "Bitte anmelden, um dein Profil zu verwalten.";
   if (loggedIn) {
     if (activeProfileUser !== session.user.id) {
+      loadAndSyncPrinters(session.user.id);
       activeProfileUser = session.user.id;
       profileEdited = false;
       loadProfile(session.user.id);
     }
   } else {
+    printerSyncUser = null;
+    printerSyncStatus("Melde dich an, um deine Druckerprofile geräteübergreifend zu synchronisieren.");
     activeProfileUser = null;
     profileEdited = false;
     profileLoadVersion++;
