@@ -283,10 +283,12 @@ async function loadAndSyncPrinters(userId) {
   try {
     const { data: remote, error } = await supabase.from("printers").select("id,external_id,source_preset,name,power_kw,machine_cost_per_hour").eq("user_id",userId);
     if (error) throw error;
-    const local = window.PRINTPREIS_PRINTERS?.get() || [];
+    const previousOwner = localStorage.getItem("pp_printers_owner");
+    const local = (!previousOwner || previousOwner === userId) ? (window.PRINTPREIS_PRINTERS?.get() || []) : [];
     const merged = new Map(local.map(p=>[String(p.id),p]));
     for (const row of (remote || [])) if (row.external_id) merged.set(String(row.external_id),{id:String(row.external_id),name:row.name,power:Number(row.power_kw)*1000,machine:Number(row.machine_cost_per_hour ?? 0.25),...(row.source_preset?{sourcePreset:row.source_preset}:{})});
     window.PRINTPREIS_PRINTERS.replace([...merged.values()]);
+    localStorage.setItem("pp_printers_owner",userId);
     await syncPrinterChanges(userId);
   } catch (error) { printerSyncStatus("Cloud-Synchronisierung nicht möglich: " + error.message); }
 }
