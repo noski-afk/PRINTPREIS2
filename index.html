@@ -150,7 +150,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  <div class="page-top"><h1>Aufträge</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
  <div class="panel"><div class="headrow"><h2 style="margin:0">Gespeicherte Aufträge</h2><span class="note" id="orderCount">0 Aufträge</span></div></div>
  <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
- <p class="note">Daten werden lokal in diesem Browser gespeichert. Sie werden nicht automatisch zwischen Geräten synchronisiert.</p>
+ <p class="note" id="order-sync-info">Aufträge werden lokal auf diesem Gerät gespeichert. Die Cloud-Speicherung kannst du in den Einstellungen aktivieren.</p>
 </section>
 <section id="view-profile" class="hidden">
  <div class="page-top"><h1>Mein Profil</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
@@ -181,7 +181,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  </div>
  <div class="panel" data-orders-feature>
   <h2>Meine gespeicherten Projekte</h2>
-  <p class="note">Deine bisher gespeicherten Aufträge auf diesem Gerät. Die Cloud-Synchronisierung folgt noch.</p>
+  <p class="note">Deine gespeicherten Aufträge und Kalkulationen.</p>
   <div id="profile-projects" class="note">Noch keine gespeicherten Projekte.</div>
   <button class="btn" id="profile-open-orders" style="width:100%;margin-top:10px">Alle Aufträge öffnen</button>
  </div>
@@ -504,6 +504,7 @@ function applyFeaturePreferences(){
  const enabled=$auth("pref-orders-enabled").checked,cloud=$auth("pref-orders-cloud");
  cloud.disabled=!enabled;if(!enabled)cloud.checked=false;
  document.querySelectorAll("[data-orders-feature]").forEach(el=>el.classList.toggle("hidden",!enabled));
+ const info=$auth("order-sync-info");if(info)info.textContent=enabled?(cloud.checked?"Aufträge werden in deinem Konto gespeichert und auf deinen Geräten synchronisiert.":"Aufträge werden nur lokal auf diesem Gerät gespeichert."):"Die Auftragsverwaltung ist deaktiviert.";
  if(!enabled && !$auth("view-orders").classList.contains("hidden"))navigate("dashboard");
 }
 $auth("pref-orders-enabled").addEventListener("change",applyFeaturePreferences);
