@@ -75,7 +75,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
 <section id="view-dashboard">
  <p class="tag">DEIN ARBEITSBEREICH</p><h1 class="welcome">Willkommen bei PRINTPREIS</h1><p class="subwelcome">Kalkuliere, verwalte und behalte deine 3D-Druck-Projekte im Blick.</p>
  <div class="overview">
-  <div class="metric"><small>Gespeicherte Aufträge</small><strong id="dash-orders">0</strong></div>
+  <div class="metric" data-orders-feature><small>Gespeicherte Aufträge</small><strong id="dash-orders">0</strong></div>
   <div class="metric"><small>Materialien</small><strong id="dash-materials">0</strong></div>
   <div class="metric"><small>Auftragswert</small><strong id="dash-revenue">–</strong></div>
  </div>
@@ -83,7 +83,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  <div class="dashboard-grid">
   <button class="dash-card" data-view="calc"><span class="dash-icon">＋</span><span><strong>Neu kalkulieren</strong><small>Verkaufspreis und Kosten berechnen</small></span></button>
   <button class="dash-card" data-view="materials"><span class="dash-icon">▦</span><span><strong>Materialien</strong><small>Filamente und Einkaufspreise verwalten</small></span></button>
-  <button class="dash-card" data-view="orders"><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
+  <button class="dash-card" data-view="orders" data-orders-feature><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
   <button class="dash-card" data-view="printers"><span class="dash-icon">▣</span><span><strong>Meine Drucker</strong><small>Druckermodelle, Strom und Maschinenkosten verwalten</small></span></button>
   <button class="dash-card" data-view="profile"><span class="dash-icon">◉</span><span><strong>Mein Profil</strong><small>Konto und Einstellungen verwalten</small></span></button>
  </div>
@@ -116,7 +116,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <div class="stats"><div><small>Selbstkosten</small><strong id="cost">–</strong></div><div><small>Gewinnaufschlag</small><strong id="profit">–</strong></div></div>
  </div>
  <div class="panel"><h3>Kostenübersicht</h3><div class="rows" id="breakdown"></div></div>
- <div class="actions no-print"><button class="btn primary" id="save">Auftrag speichern</button><button class="btn" id="reset">Zurücksetzen</button><button class="btn" id="print">Drucken / PDF</button></div>
+ <div class="actions no-print"><button class="btn primary" id="save" data-orders-feature>Auftrag speichern</button><button class="btn" id="reset">Zurücksetzen</button><button class="btn" id="print">Drucken / PDF</button></div>
  <p class="note">Hinweis: Kalkulationshilfe, keine Steuer- oder Rechtsberatung. Umsatzsteuer, Versand, Plattformgebühren, Gemeinkosten und individuelle Risiken gegebenenfalls ergänzen.</p>
 </section>
 <section id="view-printers" class="hidden">
@@ -146,7 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  </div><button class="btn primary" id="addMaterial" style="width:100%;margin-top:12px">Material hinzufügen</button></div>
  <div id="materialList"></div>
 </section>
-<section id="view-orders" class="hidden">
+<section id="view-orders" class="hidden" data-orders-feature>
  <div class="page-top"><h1>Aufträge</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
  <div class="panel"><div class="headrow"><h2 style="margin:0">Gespeicherte Aufträge</h2><span class="note" id="orderCount">0 Aufträge</span></div></div>
  <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
@@ -163,6 +163,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <p class="note" id="profile-message" aria-live="polite"></p>
  </div>
  <div class="panel">
+  <h2>Funktionen & Synchronisierung</h2>
+  <p class="note">Du entscheidest selbst, welche Bereiche du nutzen und synchronisieren möchtest.</p>
+  <label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="pref-materials-sync" type="checkbox" checked style="width:auto;margin:0"> Materialien geräteübergreifend synchronisieren</label>
+  <label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="pref-orders-enabled" type="checkbox" style="width:auto;margin:0"> Auftragsverwaltung aktivieren</label>
+  <label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="pref-orders-cloud" type="checkbox" disabled style="width:auto;margin:0"> Aufträge in der Cloud speichern</label>
+  <button class="btn primary" id="preferences-save" style="width:100%;margin-top:8px">Einstellungen speichern</button>
+  <p class="note" id="preferences-message" aria-live="polite"></p>
+ </div>
+ <div class="panel">
   <h2>Konto & Sicherheit</h2>
   <p class="note" id="profile-email">Nicht angemeldet</p>
   <label>Neues Passwort<input id="profile-password" type="password" minlength="6" autocomplete="new-password" placeholder="Mindestens 6 Zeichen"></label>
@@ -170,7 +179,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <button class="btn" id="password-reset" style="width:100%;margin-top:8px">Link zum Zurücksetzen per E-Mail senden</button>
   <p class="note" id="security-message" aria-live="polite"></p>
  </div>
- <div class="panel">
+ <div class="panel" data-orders-feature>
   <h2>Meine gespeicherten Projekte</h2>
   <p class="note">Deine bisher gespeicherten Aufträge auf diesem Gerät. Die Cloud-Synchronisierung folgt noch.</p>
   <div id="profile-projects" class="note">Noch keine gespeicherten Projekte.</div>
@@ -189,10 +198,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
 (()=>{
 const $=id=>document.getElementById(id);
 const defaults=[{name:"PLA",price:25},{name:"PETG",price:28},{name:"ABS",price:24},{name:"TPU",price:32}];
-let materials=load("pp_materials",defaults),orders=load("pp_orders",[]),last=null,customPrinters=load("pp_custom_printers",[]);
+let materials=load("pp_materials",defaults).map((m,i)=>({...m,id:m.id||("material_"+String(m.name||i).toLowerCase().replace(/[^a-z0-9]+/g,"_"))})),orders=load("pp_orders",[]),last=null,customPrinters=load("pp_custom_printers",[]);
 const printerProfiles={x1c:{name:"Bambu Lab X1 Carbon",pla:105,machine:0.25},a1mini:{name:"Bambu Lab A1 mini",pla:80,machine:0.25},a1:{name:"Bambu Lab A1",pla:95,machine:0.25},p1p:{name:"Bambu Lab P1P",pla:110,machine:0.25},p1s:{name:"Bambu Lab P1S",pla:105,machine:0.25},x1e:{name:"Bambu Lab X1E",pla:185,machine:0.25}};
 function saveCustomPrinters(){localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));window.dispatchEvent(new CustomEvent("printpreis-printers-changed"));}
 window.PRINTPREIS_PRINTERS={get:()=>customPrinters,replace(list){customPrinters=Array.isArray(list)?list:[];localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinterSuggestions();renderPrinters();if(allPrinters()[$("printer").value])applyPrinter();}};
+window.PRINTPREIS_DATA={getMaterials:()=>materials,getOrders:()=>orders,replaceMaterials(list){materials=Array.isArray(list)?list:[];localStorage.setItem("pp_materials",JSON.stringify(materials));renderMaterialOptions();},replaceOrders(list){orders=Array.isArray(list)?list:[];localStorage.setItem("pp_orders",JSON.stringify(orders));renderOrders();}};
 function allPrinters(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const base=Object.fromEntries(Object.entries(printerProfiles).filter(([id])=>!added.includes(id)));return {...base,...Object.fromEntries(customPrinters.map(p=>[p.id,{name:p.name,pla:p.power,machine:Number(p.machine??0.25)}]))};}
 function renderPrinterOptions(){const select=$("printer"),old=select.value,all=allPrinters();select.innerHTML=Object.entries(all).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join("");if(all[old])select.value=old;else select.value="x1c";}
 function renderPrinterSuggestions(){const added=customPrinters.map(p=>p.sourcePreset).filter(Boolean);const suggestions=Object.entries(printerProfiles).filter(([id])=>!added.includes(id));$("printerSuggestions").innerHTML=suggestions.length?suggestions.map(([id,p])=>`<div class="item"><div><b>${esc(p.name)}</b><small>${p.pla} W Richtwert · ${Number(p.machine).toFixed(2).replace(".",",")} €/Std. Maschinenkosten</small></div><button class="btn primary" data-printer-add-preset="${esc(id)}" aria-label="Drucker hinzufügen">＋</button></div>`).join(""):'<p class="note">Alle vorgeschlagenen Modelle wurden bereits hinzugefügt.</p>';document.querySelectorAll("[data-printer-add-preset]").forEach(b=>b.onclick=()=>{const id=b.dataset.printerAddPreset,p=printerProfiles[id];if(!p||customPrinters.some(x=>x.sourcePreset===id))return;const newId="custom_"+Date.now().toString(36);customPrinters.push({id:newId,name:p.name,power:p.pla,machine:p.machine,sourcePreset:id});saveCustomPrinters();renderPrinterOptions();renderPrinterSuggestions();renderPrinters();$("printer").value=newId;applyPrinter();});}
@@ -203,7 +213,7 @@ $("savePrinterEdit").onclick=()=>{const id=$("editPrinterId").value,p=customPrin
 $("cancelPrinterEdit").onclick=closePrinterEditor;
 function applyPrinter(){const key=$("printer").value,profile=allPrinters()[key];if(profile){$("power").value=profile.pla;$("machine").value=Number(profile.machine??0.25);$("printer-hint").textContent=profile.name+": Richtwert für PLA im Druckbetrieb ("+profile.pla+" W). Maschinenkosten: "+Number(profile.machine??0.25).toFixed(2)+" €/Std. Beide Werte kannst du im Kalkulator manuell anpassen.";}else{$("printer-hint").textContent="Trage den durchschnittlichen Verbrauch deines Druckers in Watt ein. Maschinenkosten kannst du im Kalkulator anpassen.";}calc();}
 function load(k,f){try{let v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}}
-function persist(){localStorage.setItem("pp_materials",JSON.stringify(materials));localStorage.setItem("pp_orders",JSON.stringify(orders))}
+function persist(){localStorage.setItem("pp_materials",JSON.stringify(materials));localStorage.setItem("pp_orders",JSON.stringify(orders));window.dispatchEvent(new CustomEvent("printpreis-materials-changed"));window.dispatchEvent(new CustomEvent("printpreis-orders-changed"))}
 function n(id){let v=Number($(id).value);return Number.isFinite(v)&&v>=0?v:0}
 function fmt(v){return new Intl.NumberFormat(undefined,{style:"currency",currency:$("currency").value}).format(v)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -245,7 +255,7 @@ $("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=N
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
-$("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
+$("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({id:"material_"+Date.now().toString(36),name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
 $("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Drucker","Verbrauch (W)","Maschinenkosten €/h","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.printer||"",o.power||"",o.machineRate??"",o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
 renderPrinterOptions();renderPrinterSuggestions();renderPrinters();renderMaterialOptions();renderOrders();updateDashboard();calc();
 })();
@@ -293,6 +303,55 @@ async function loadAndSyncPrinters(userId) {
   } catch (error) { printerSyncStatus("Cloud-Synchronisierung nicht möglich: " + error.message); }
 }
 window.addEventListener("printpreis-printers-changed",()=>{ if (printerSyncUser) syncPrinterChanges(printerSyncUser); });
+let materialSyncUser=null,materialSyncBusy=false,orderSyncUser=null,orderSyncBusy=false;
+async function syncMaterialChanges(userId){
+ if(!userId||materialSyncBusy||materialSyncUser!==userId||!$auth("pref-materials-sync").checked||!window.PRINTPREIS_DATA)return;
+ materialSyncBusy=true;
+ try{
+  const local=window.PRINTPREIS_DATA.getMaterials(),payload=local.map(m=>({user_id:userId,external_id:String(m.id),name:m.name,price_per_kg:Number(m.price)}));
+  if(payload.length){const {error}=await supabase.from("materials").upsert(payload,{onConflict:"user_id,external_id"});if(error)throw error;}
+  const {data:remote,error:readError}=await supabase.from("materials").select("id,external_id").eq("user_id",userId);if(readError)throw readError;
+  const keep=new Set(local.map(m=>String(m.id)));
+  for(const row of(remote||[]))if(!keep.has(String(row.external_id||""))){const {error}=await supabase.from("materials").delete().eq("user_id",userId).eq("id",row.id);if(error)throw error;}
+  $auth("preferences-message").textContent="Materialien sind in deinem Konto gesichert.";
+ }catch(error){$auth("preferences-message").textContent="Material-Synchronisierung fehlgeschlagen: "+error.message;}
+ finally{materialSyncBusy=false;}
+}
+async function loadAndSyncMaterials(userId){
+ materialSyncUser=userId;
+ try{
+  const {data:remote,error}=await supabase.from("materials").select("external_id,name,price_per_kg").eq("user_id",userId);if(error)throw error;
+  const merged=new Map(window.PRINTPREIS_DATA.getMaterials().map(m=>[String(m.id),m]));
+  for(const row of(remote||[]))if(row.external_id)merged.set(String(row.external_id),{id:String(row.external_id),name:row.name,price:Number(row.price_per_kg)});
+  window.PRINTPREIS_DATA.replaceMaterials([...merged.values()]);
+  await syncMaterialChanges(userId);
+ }catch(error){$auth("preferences-message").textContent="Materialien konnten nicht synchronisiert werden: "+error.message;}
+}
+async function syncOrderChanges(userId){
+ if(!userId||orderSyncBusy||orderSyncUser!==userId||!$auth("pref-orders-enabled").checked||!$auth("pref-orders-cloud").checked||!window.PRINTPREIS_DATA)return;
+ orderSyncBusy=true;
+ try{
+  const local=window.PRINTPREIS_DATA.getOrders(),payload=local.map(o=>({user_id:userId,external_id:String(o.id),title:o.name||"Druckauftrag",material_name:o.material||"",material_grams:Number(o.grams)||0,print_hours:Number(o.hours)||0,labor_minutes:Number(o.minutes)||0,self_cost:Number(o.cost)||0,selling_price:Number(o.total)||0,currency:o.currency||"EUR",status:"saved",details:o}));
+  if(payload.length){const {error}=await supabase.from("orders").upsert(payload,{onConflict:"user_id,external_id"});if(error)throw error;}
+  const {data:remote,error:readError}=await supabase.from("orders").select("id,external_id").eq("user_id",userId);if(readError)throw readError;
+  const keep=new Set(local.map(o=>String(o.id)));
+  for(const row of(remote||[]))if(!keep.has(String(row.external_id||""))){const {error}=await supabase.from("orders").delete().eq("user_id",userId).eq("id",row.id);if(error)throw error;}
+ }catch(error){$auth("preferences-message").textContent="Auftrags-Synchronisierung fehlgeschlagen: "+error.message;}
+ finally{orderSyncBusy=false;}
+}
+async function loadAndSyncOrders(userId){
+ orderSyncUser=userId;
+ try{
+  const {data:remote,error}=await supabase.from("orders").select("external_id,title,material_name,material_grams,print_hours,labor_minutes,self_cost,selling_price,currency,details").eq("user_id",userId);if(error)throw error;
+  const merged=new Map(window.PRINTPREIS_DATA.getOrders().map(o=>[String(o.id),o]));
+  for(const row of(remote||[]))if(row.external_id){const d=row.details&&typeof row.details==="object"?row.details:{};merged.set(String(row.external_id),{...d,id:String(row.external_id),name:row.title,material:row.material_name,grams:Number(row.material_grams),hours:Number(row.print_hours),minutes:Number(row.labor_minutes),cost:Number(row.self_cost),total:Number(row.selling_price),currency:row.currency||"EUR"});}
+  window.PRINTPREIS_DATA.replaceOrders([...merged.values()]);
+  await syncOrderChanges(userId);
+ }catch(error){$auth("preferences-message").textContent="Aufträge konnten nicht synchronisiert werden: "+error.message;}
+}
+window.addEventListener("printpreis-materials-changed",()=>{if(materialSyncUser)syncMaterialChanges(materialSyncUser);});
+window.addEventListener("printpreis-orders-changed",()=>{if(orderSyncUser)syncOrderChanges(orderSyncUser);});
+
 const $auth = id => document.getElementById(id);
 let activeProfileUser = null;
 let profileEdited = false;
@@ -323,6 +382,8 @@ function showSession(session) {
     }
   } else {
     printerSyncUser = null;
+    materialSyncUser = null;
+    orderSyncUser = null;
     printerSyncStatus("Melde dich an, um deine Druckerprofile geräteübergreifend zu synchronisieren.");
     activeProfileUser = null;
     profileEdited = false;
@@ -333,13 +394,19 @@ function showSession(session) {
 async function loadProfile(userId) {
   const version = ++profileLoadVersion;
   $auth("profile-message").textContent = "Profil wird geladen …";
-  const { data, error } = await supabase.from("profiles").select("display_name,preferred_currency").eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("display_name,preferred_currency,materials_sync_enabled,orders_enabled,orders_cloud_sync_enabled").eq("user_id", userId).maybeSingle();
   if (version !== profileLoadVersion || activeProfileUser !== userId || profileEdited) return;
   if (error) { $auth("profile-message").textContent = "Profil konnte nicht geladen werden: " + error.message; return; }
   if (data) {
     $auth("profile-name").value = data.display_name || "";
     $auth("profile-currency").value = data.preferred_currency || "EUR";
+    $auth("pref-materials-sync").checked = data.materials_sync_enabled !== false;
+    $auth("pref-orders-enabled").checked = data.orders_enabled === true;
+    $auth("pref-orders-cloud").checked = data.orders_cloud_sync_enabled === true && data.orders_enabled === true;
   }
+  applyFeaturePreferences();
+  if ($auth("pref-materials-sync").checked) await loadAndSyncMaterials(userId);
+  if ($auth("pref-orders-enabled").checked && $auth("pref-orders-cloud").checked) await loadAndSyncOrders(userId);
   profileEdited = false;
   $auth("profile-message").textContent = "Profil erfolgreich aus der Cloud geladen.";
 }
@@ -393,7 +460,7 @@ $auth("profile-save").addEventListener("click", async () => {
     const displayName = $auth("profile-name").value.trim();
     const currency = $auth("profile-currency").value;
     const { data, error } = await supabase.from("profiles")
-      .upsert({ user_id: user.id, display_name: displayName, preferred_currency: currency }, { onConflict: "user_id" })
+      .upsert({ user_id: user.id, display_name: displayName, preferred_currency: currency, materials_sync_enabled:$auth("pref-materials-sync").checked, orders_enabled:$auth("pref-orders-enabled").checked, orders_cloud_sync_enabled:$auth("pref-orders-enabled").checked && $auth("pref-orders-cloud").checked }, { onConflict: "user_id" })
       .select("display_name,preferred_currency").single();
     if (error) throw error;
     const { error: metaError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
@@ -402,6 +469,10 @@ $auth("profile-save").addEventListener("click", async () => {
     profileLoadVersion++;
     $auth("profile-name").value = data.display_name || "";
     $auth("profile-currency").value = data.preferred_currency || "EUR";
+    $auth("pref-materials-sync").checked = data.materials_sync_enabled !== false;
+    $auth("pref-orders-enabled").checked = data.orders_enabled === true;
+    $auth("pref-orders-cloud").checked = data.orders_cloud_sync_enabled === true && data.orders_enabled === true;
+    applyFeaturePreferences();
     $auth("profile-message").textContent = "Gespeichert: " + (data.display_name || "Name leer") + " · " + data.preferred_currency;
     $auth("currency").value = data.preferred_currency || "EUR";
     document.getElementById("currency").dispatchEvent(new Event("input"));
@@ -428,6 +499,26 @@ $auth("password-reset").addEventListener("click", async () => {
 });
 $auth("profile-open-orders").addEventListener("click", () => document.querySelector('[data-view="orders"]').click());
 
+function applyFeaturePreferences(){
+ const enabled=$auth("pref-orders-enabled").checked,cloud=$auth("pref-orders-cloud");
+ cloud.disabled=!enabled;if(!enabled)cloud.checked=false;
+ document.querySelectorAll("[data-orders-feature]").forEach(el=>el.classList.toggle("hidden",!enabled));
+ if(!enabled && !$auth("view-orders").classList.contains("hidden"))navigate("dashboard");
+}
+$auth("pref-orders-enabled").addEventListener("change",applyFeaturePreferences);
+$auth("preferences-save").addEventListener("click",async()=>{
+ const btn=$auth("preferences-save"),msg=$auth("preferences-message");btn.disabled=true;btn.textContent="Wird gespeichert …";msg.textContent="";
+ try{
+  const {data:{user},error:userError}=await supabase.auth.getUser();if(userError)throw userError;if(!user)throw new Error("Bitte zuerst anmelden.");
+  const materialsOn=$auth("pref-materials-sync").checked,ordersOn=$auth("pref-orders-enabled").checked,ordersCloud=ordersOn&&$auth("pref-orders-cloud").checked;
+  const {error}=await supabase.from("profiles").upsert({user_id:user.id,display_name:$auth("profile-name").value.trim(),preferred_currency:$auth("profile-currency").value,materials_sync_enabled:materialsOn,orders_enabled:ordersOn,orders_cloud_sync_enabled:ordersCloud},{onConflict:"user_id"});if(error)throw error;
+  applyFeaturePreferences();
+  if(materialsOn)await loadAndSyncMaterials(user.id);else materialSyncUser=null;
+  if(ordersCloud)await loadAndSyncOrders(user.id);else orderSyncUser=null;
+  msg.textContent="Deine Einstellungen wurden gespeichert.";
+ }catch(error){msg.textContent="Einstellungen konnten nicht gespeichert werden: "+error.message;}
+ finally{btn.disabled=false;btn.textContent="Einstellungen speichern";}
+});
 supabase.auth.onAuthStateChange((_event, session) => showSession(session));
 refreshSession();
 </script>
