@@ -200,12 +200,14 @@ function showSession(session) {
   renderProfileProjects();
 }
 async function loadProfile(userId) {
+  $auth("profile-message").textContent = "Profil wird geladen …";
   const { data, error } = await supabase.from("profiles").select("display_name,preferred_currency").eq("user_id", userId).maybeSingle();
   if (error) { $auth("profile-message").textContent = "Profil konnte nicht geladen werden: " + error.message; return; }
   if (data) {
     $auth("profile-name").value = data.display_name || "";
     $auth("profile-currency").value = data.preferred_currency || "EUR";
   }
+  $auth("profile-message").textContent = "Profil erfolgreich aus der Cloud geladen.";
 }
 function renderProfileProjects() {
   const raw = localStorage.getItem("pp_orders");
