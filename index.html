@@ -15,6 +15,11 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:980px;ma
 header{padding:10px 2px 24px;margin-bottom:8px}.brand{font-size:25px;font-weight:900;letter-spacing:1.6px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:10px;letter-spacing:1.7px;font-weight:700}
 .headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.beta{font-size:11px;background:var(--accent-soft);color:var(--accent);padding:6px 11px;border-radius:20px;font-weight:750}
 .welcome{margin:8px 0 4px;font-size:27px;letter-spacing:-.7px;font-weight:800}.subwelcome{color:var(--muted);margin:0}
+.head-actions{display:flex;align-items:center;gap:9px}.logout-btn{padding:8px 12px;font-size:12px}
+.login-wrap{max-width:480px;margin:34px auto 60px;padding:0 12px}.login-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow)}
+.login-mark{width:48px;height:48px;border-radius:15px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900;margin-bottom:22px}
+.login-title{font-size:25px;line-height:1.2;letter-spacing:-.6px;margin:8px 0}.login-fields{display:grid;gap:14px;margin:20px 0}
+.login-actions{display:grid;gap:9px}.login-actions .btn{width:100%;padding:13px}
 .page-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}.page-top h1{font-size:23px;margin:0;letter-spacing:-.5px}.back{border:0;background:transparent;color:var(--accent);font-weight:700;padding:8px 0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:var(--shadow)}
 h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:0 0 10px}
@@ -36,16 +41,37 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(83
 .overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:20px;display:block;margin-top:3px}
 .section-hint{color:var(--muted);font-size:13px;margin:-6px 0 16px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
-@media(max-width:520px){.shell{padding:13px 12px 35px}.grid{gap:10px}.panel{padding:16px}.price{font-size:32px}.welcome{font-size:24px}.dashboard-grid{gap:10px}.dash-card{padding:15px;min-height:135px}.overview{gap:7px}.metric{padding:11px 9px}.metric strong{font-size:17px}.page-top h1{font-size:21px}}
+@media(max-width:520px){.shell{padding:13px 12px 35px}.login-wrap{margin:22px auto 40px}.login-card{padding:22px 18px}.head-actions{gap:6px}.logout-btn{padding:7px 9px}.grid{gap:10px}.panel{padding:16px}.price{font-size:32px}.welcome{font-size:24px}.dashboard-grid{gap:10px}.dash-card{padding:15px;min-height:135px}.overview{gap:7px}.metric{padding:11px 9px}.metric strong{font-size:17px}.page-top h1{font-size:21px}}
 @media print{body{background:white;color:black}.shell{max-width:none}.no-print,footer{display:none!important}.panel,.result{break-inside:avoid;background:white;color:black;border:1px solid #aaa}.result .kicker,.stats small,.line span,.note,label{color:#444}input,select{border:0;background:white;color:black;padding:2px}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header>
- <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT MANAGEMENT</div></div><span class="beta">BETA 2.0</span></div>
+ <div class="headrow">
+  <div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT MANAGEMENT</div></div>
+  <div class="head-actions"><span class="beta">BETA 2.0</span><button class="btn logout-btn hidden" id="auth-logout">Abmelden</button></div>
+ </div>
 </header>
-<main>
+<section id="view-login" class="login-wrap">
+ <div class="login-card">
+  <div class="login-mark">P</div>
+  <p class="tag">WILLKOMMEN ZURÜCK</p>
+  <h1 class="login-title">Bei PRINTPREIS anmelden</h1>
+  <p class="section-hint">Melde dich an, um deinen Arbeitsbereich und deine Druckkalkulationen zu öffnen.</p>
+  <p class="note" id="auth-status">Bitte melde dich an oder erstelle kostenlos dein Konto.</p>
+  <div class="login-fields">
+   <label>E-Mail-Adresse<input id="auth-email" type="email" autocomplete="email" placeholder="name@beispiel.de"></label>
+   <label>Passwort<input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen"></label>
+  </div>
+  <div class="login-actions">
+   <button class="btn primary" id="auth-login">Anmelden</button>
+   <button class="btn" id="auth-signup">Kostenloses Konto erstellen</button>
+  </div>
+  <p class="note" id="auth-message" aria-live="polite"></p>
+ </div>
+</section>
+<main id="app-main" class="hidden">
 <section id="view-dashboard">
  <p class="tag">DEIN ARBEITSBEREICH</p><h1 class="welcome">Willkommen bei PRINTPREIS</h1><p class="subwelcome">Kalkuliere, verwalte und behalte deine 3D-Druck-Projekte im Blick.</p>
  <div class="overview">
@@ -60,21 +86,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <button class="dash-card" data-view="orders"><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
   <button class="dash-card" data-view="profile"><span class="dash-icon">◉</span><span><strong>Mein Profil</strong><small>Konto und Einstellungen verwalten</small></span></button>
  </div>
- <section class="panel no-print" id="auth-panel">
-
- <h2>PRINTPREIS Konto</h2>
- <p class="note" id="auth-status">Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.</p>
- <div class="grid">
-  <label>E-Mail-Adresse<input id="auth-email" type="email" autocomplete="email" placeholder="name@beispiel.de"></label>
-  <label>Passwort<input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen"></label>
- </div>
- <div class="actions" style="margin-top:12px">
-  <button class="btn primary" id="auth-signup">Konto erstellen</button>
-  <button class="btn" id="auth-login">Anmelden</button>
-  <button class="btn danger hidden" id="auth-logout">Abmelden</button>
- </div>
- <p class="note" id="auth-message" aria-live="polite"></p>
-</section>
 </section>
 <section id="view-calc" class="hidden">
  <div class="page-top"><h1>Kalkulator</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
@@ -227,12 +238,12 @@ const message = (text, good=false) => {
 };
 function showSession(session) {
   const loggedIn = !!session?.user;
-  $auth("auth-status").textContent = loggedIn
-    ? "Angemeldet als " + session.user.email + ". Dein Konto ist aktiv. Die Cloud-Synchronisierung deiner Materialien und Aufträge folgt als nächster Entwicklungsschritt."
-    : "Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.";
-  $auth("auth-signup").classList.toggle("hidden", loggedIn);
-  $auth("auth-login").classList.toggle("hidden", loggedIn);
+  $auth("view-login").classList.toggle("hidden", loggedIn);
+  $auth("app-main").classList.toggle("hidden", !loggedIn);
   $auth("auth-logout").classList.toggle("hidden", !loggedIn);
+  $auth("auth-status").textContent = loggedIn
+    ? "Angemeldet als " + session.user.email + "."
+    : "Bitte melde dich an oder erstelle kostenlos dein Konto, um PRINTPREIS zu nutzen.";
   $auth("profile-email").textContent = loggedIn ? session.user.email : "Bitte anmelden, um dein Profil zu verwalten.";
   if (loggedIn) {
     if (activeProfileUser !== session.user.id) {
