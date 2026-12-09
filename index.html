@@ -366,6 +366,7 @@ const message = (text, good=false) => {
 };
 function showSession(session) {
   const loggedIn = !!session?.user;
+  if (loggedIn) applyFeaturePreferences();
   $auth("view-login").classList.toggle("hidden", loggedIn);
   $auth("app-main").classList.toggle("hidden", !loggedIn);
   $auth("auth-logout").classList.toggle("hidden", !loggedIn);
