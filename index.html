@@ -201,7 +201,7 @@ function renderMaterials(){
 }
 function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
- $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
+ $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
  updateDashboard();
 }
@@ -216,7 +216,7 @@ $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
 $("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
-$("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
+$("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Drucker","Verbrauch (W)","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.printer||"",o.power||"",o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
 renderMaterialOptions();renderOrders();updateDashboard();calc();
 })();
 </script>
