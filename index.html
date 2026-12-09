@@ -15,7 +15,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:760px;ma
 header{background:linear-gradient(135deg,#252e37,#171d23);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px}
 .brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:11px;letter-spacing:1.5px}
 .headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.beta{font-size:11px;background:#294436;color:#a6e2bc;padding:5px 9px;border-radius:20px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .tab,.btn{border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);padding:11px 12px;font-weight:650}
 .tab.active{border-color:var(--accent);background:#493323}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn.danger{color:#ffb1aa}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}
@@ -56,7 +56,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <p class="note" id="auth-message" aria-live="polite"></p>
 </section>
 <nav class="no-print" aria-label="Navigation">
- <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button>
+ <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button><button class="tab" data-view="profile">Profil</button>
 </nav>
 <main>
 <section id="view-calc">
@@ -98,6 +98,35 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
  <p class="note">Daten werden lokal in diesem Browser gespeichert. Sie werden nicht automatisch zwischen Geräten synchronisiert.</p>
 </section>
+<section id="view-profile" class="hidden">
+ <div class="panel">
+  <h2>Mein Profil</h2>
+  <p class="note">Verwalte hier deine Kontodaten und persönlichen Einstellungen.</p>
+  <label>Anzeigename<input id="profile-name" maxlength="60" placeholder="Dein Name"></label>
+  <label style="margin-top:12px">Standardwährung<select id="profile-currency"><option value="EUR">Euro (€)</option><option value="USD">US-Dollar ($)</option><option value="GBP">Britisches Pfund (£)</option><option value="CHF">Schweizer Franken (CHF)</option></select></label>
+  <button class="btn primary" id="profile-save" style="width:100%;margin-top:12px">Profil speichern</button>
+  <p class="note" id="profile-message" aria-live="polite"></p>
+ </div>
+ <div class="panel">
+  <h2>Konto & Sicherheit</h2>
+  <p class="note" id="profile-email">Nicht angemeldet</p>
+  <label>Neues Passwort<input id="profile-password" type="password" minlength="6" autocomplete="new-password" placeholder="Mindestens 6 Zeichen"></label>
+  <button class="btn" id="password-change" style="width:100%;margin-top:10px">Passwort ändern</button>
+  <button class="btn" id="password-reset" style="width:100%;margin-top:8px">Link zum Zurücksetzen per E-Mail senden</button>
+  <p class="note" id="security-message" aria-live="polite"></p>
+ </div>
+ <div class="panel">
+  <h2>Meine gespeicherten Projekte</h2>
+  <p class="note">Deine bisher gespeicherten Aufträge auf diesem Gerät. Die Cloud-Synchronisierung folgt noch.</p>
+  <div id="profile-projects" class="note">Noch keine gespeicherten Projekte.</div>
+  <button class="btn" id="profile-open-orders" style="width:100%;margin-top:10px">Alle Aufträge öffnen</button>
+ </div>
+ <div class="panel">
+  <h2>Mitgliedschaft</h2>
+  <div class="line"><span>Tarif</span><b>Free</b></div>
+  <p class="note">Premium-Funktionen und Abo-Verwaltung werden später ergänzt.</p>
+ </div>
+</section>
 </main>
 <footer>PRINTPREIS · VERSION 2.0 · MADE FOR MAKERS</footer>
 </div>
@@ -129,7 +158,7 @@ function renderOrders(){
  $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));["calc","materials","orders"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==b.dataset.view))});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));["calc","materials","orders","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==b.dataset.view))});
 ["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:.12,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
@@ -163,6 +192,28 @@ function showSession(session) {
   $auth("auth-signup").classList.toggle("hidden", loggedIn);
   $auth("auth-login").classList.toggle("hidden", loggedIn);
   $auth("auth-logout").classList.toggle("hidden", !loggedIn);
+  $auth("profile-email").textContent = loggedIn ? session.user.email : "Bitte anmelden, um dein Profil zu verwalten.";
+  if (loggedIn) {
+    $auth("profile-name").value = session.user.user_metadata?.display_name || "";
+    loadProfile(session.user.id);
+  }
+  renderProfileProjects();
+}
+async function loadProfile(userId) {
+  const { data, error } = await supabase.from("profiles").select("display_name,preferred_currency").eq("user_id", userId).maybeSingle();
+  if (error) { $auth("profile-message").textContent = "Profil konnte nicht geladen werden: " + error.message; return; }
+  if (data) {
+    $auth("profile-name").value = data.display_name || "";
+    $auth("profile-currency").value = data.preferred_currency || "EUR";
+  }
+}
+function renderProfileProjects() {
+  const raw = localStorage.getItem("pp_orders");
+  let list = [];
+  try { list = JSON.parse(raw || "[]") || []; } catch {}
+  $auth("profile-projects").innerHTML = list.length
+    ? list.slice(0,5).map(o => "<div class='item'><div><b>"+String(o.name || "Projekt").replace(/[&<>"]/g,"")+"</b><small>"+String(o.material || "")+" · "+String(o.grams || 0)+" g</small></div><b>"+new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency || "EUR"}).format(Number(o.total) || 0)+"</b></div>").join("")
+    : "Noch keine gespeicherten Projekte.";
 }
 async function refreshSession() {
   const { data, error } = await supabase.auth.getSession();
@@ -193,6 +244,36 @@ $auth("auth-logout").addEventListener("click", async () => {
   message("Du wurdest abgemeldet.", true);
   showSession(null);
 });
+
+// Profil speichern: persönliche Einstellungen gehören zum angemeldeten Benutzer.
+$auth("profile-save").addEventListener("click", async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) { $auth("profile-message").textContent = "Bitte zuerst anmelden."; return; }
+  const displayName = $auth("profile-name").value.trim();
+  const currency = $auth("profile-currency").value;
+  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, display_name: displayName, preferred_currency: currency }, { onConflict: "user_id" });
+  if (error) { $auth("profile-message").textContent = "Speichern fehlgeschlagen: " + error.message; return; }
+  const { error: metaError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
+  if (metaError) { $auth("profile-message").textContent = "Profil gespeichert; Kontoname konnte nicht aktualisiert werden: " + metaError.message; return; }
+  $auth("profile-message").textContent = "Profil erfolgreich gespeichert.";
+  $auth("currency").value = currency; document.getElementById("currency").dispatchEvent(new Event("input"));
+});
+$auth("password-change").addEventListener("click", async () => {
+  const newPassword = $auth("profile-password").value;
+  if (newPassword.length < 6) { $auth("security-message").textContent = "Bitte ein neues Passwort mit mindestens 6 Zeichen eingeben."; return; }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) { $auth("security-message").textContent = "Passwort konnte nicht geändert werden: " + error.message; return; }
+  $auth("profile-password").value = "";
+  $auth("security-message").textContent = "Dein Passwort wurde erfolgreich geändert.";
+});
+$auth("password-reset").addEventListener("click", async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email) { $auth("security-message").textContent = "Bitte zuerst anmelden."; return; }
+  const { error } = await supabase.auth.resetPasswordForEmail(user.email, { redirectTo: "https://noski-afk.github.io/PRINTPREIS2/" });
+  $auth("security-message").textContent = error ? "E-Mail konnte nicht gesendet werden: " + error.message : "Wir haben dir einen Link zum Zurücksetzen per E-Mail gesendet.";
+});
+$auth("profile-open-orders").addEventListener("click", () => document.querySelector('[data-view="orders"]').click());
+
 supabase.auth.onAuthStateChange((_event, session) => showSession(session));
 refreshSession();
 </script>
