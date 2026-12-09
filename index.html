@@ -171,7 +171,7 @@ async function refreshSession() {
 }
 $auth("auth-signup").addEventListener("click", async () => {
   if (!email() || password().length < 6) return message("Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.");
-  const { data, error } = await supabase.auth.signUp({ email: email(), password: password() });
+  const { data, error } = await supabase.auth.signUp({ email: email(), password: password(), options: { emailRedirectTo: "https://noski-afk.github.io/PRINTPREIS2/" } });
   if (error) return message(error.message);
   if (data.session) {
     message("Konto erstellt und angemeldet.", true);
