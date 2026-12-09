@@ -41,6 +41,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT COST CALCULATOR</div></div><span class="beta">BETA 2.0</span></div>
  <p style="margin:15px 0 0;color:#c5cdd4">Kalkulieren. Planen. Verkaufen.</p>
 </header>
+<nav class="no-print" aria-label="Navigation">
+ <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button><button class="tab" data-view="profile">Profil</button>
+</nav>
 <section class="panel no-print" id="auth-panel">
  <h2>PRINTPREIS Konto</h2>
  <p class="note" id="auth-status">Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.</p>
@@ -55,9 +58,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  </div>
  <p class="note" id="auth-message" aria-live="polite"></p>
 </section>
-<nav class="no-print" aria-label="Navigation">
- <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button><button class="tab" data-view="profile">Profil</button>
-</nav>
 <main>
 <section id="view-calc">
  <div class="panel">
@@ -169,7 +169,7 @@ renderMaterialOptions();renderOrders();calc();
 })();
 </script>
 <script>
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
 </script>
 
 <script type="module">
