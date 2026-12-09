@@ -84,6 +84,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <button class="dash-card" data-view="calc"><span class="dash-icon">＋</span><span><strong>Neu kalkulieren</strong><small>Verkaufspreis und Kosten berechnen</small></span></button>
   <button class="dash-card" data-view="materials"><span class="dash-icon">▦</span><span><strong>Materialien</strong><small>Filamente und Einkaufspreise verwalten</small></span></button>
   <button class="dash-card" data-view="orders"><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
+  <button class="dash-card" data-view="printers"><span class="dash-icon">▣</span><span><strong>Meine Drucker</strong><small>Druckermodelle und Stromverbrauch verwalten</small></span></button>
   <button class="dash-card" data-view="profile"><span class="dash-icon">◉</span><span><strong>Mein Profil</strong><small>Konto und Einstellungen verwalten</small></span></button>
  </div>
 </section>
@@ -95,7 +96,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <div class="grid">
    <label>Projektname<input id="project" value="Mein 3D-Druckteil" maxlength="80"></label>
    <label>Währung<select id="currency"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="CHF">CHF</option></select></label>
-   <label>Druckermodell<select id="printer"><option value="x1c">Bambu Lab X1 Carbon (X1C)</option><option value="a1mini">Bambu Lab A1 mini</option><option value="a1">Bambu Lab A1</option><option value="p1p">Bambu Lab P1P</option><option value="p1s">Bambu Lab P1S</option><option value="x1e">Bambu Lab X1E</option><option value="custom">Anderer Drucker / manuell</option></select></label>
+   <label>Druckermodell<select id="printer"><option value="x1c">Bambu Lab X1 Carbon (X1C)</option><option value="a1mini">Bambu Lab A1 mini</option><option value="a1">Bambu Lab A1</option><option value="p1p">Bambu Lab P1P</option><option value="p1s">Bambu Lab P1S</option><option value="x1e">Bambu Lab X1E</option></select></label>
    <label>Material<select id="material"></select></label>
    <label>Materialverbrauch (g)<input id="grams" type="number" min="0" step="0.1" value="80"></label>
    <label>Druckzeit (Stunden)<input id="hours" type="number" min="0" step="0.1" value="3"></label>
@@ -117,6 +118,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  <div class="panel"><h3>Kostenübersicht</h3><div class="rows" id="breakdown"></div></div>
  <div class="actions no-print"><button class="btn primary" id="save">Auftrag speichern</button><button class="btn" id="reset">Zurücksetzen</button><button class="btn" id="print">Drucken / PDF</button></div>
  <p class="note">Hinweis: Kalkulationshilfe, keine Steuer- oder Rechtsberatung. Umsatzsteuer, Versand, Plattformgebühren, Gemeinkosten und individuelle Risiken gegebenenfalls ergänzen.</p>
+</section>
+<section id="view-printers" class="hidden">
+ <div class="page-top"><h1>Meine Drucker</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
+ <p class="section-hint">Verwalte mehrere Drucker. Eigene Geräte werden auf diesem Gerät gespeichert und stehen anschließend im Kalkulator zur Auswahl.</p>
+ <div class="panel"><h2>Eigenen Drucker hinzufügen</h2><div class="grid">
+  <label>Hersteller und Modell<input id="newPrinterName" maxlength="70" placeholder="z. B. Creality K1 Max"></label>
+  <label>Durchschnittsverbrauch (W)<input id="newPrinterPower" type="number" min="1" max="5000" step="1" value="120"></label>
+ </div><button class="btn primary" id="addPrinter" style="width:100%;margin-top:12px">Drucker hinzufügen</button>
+ <p class="note">Tipp: Trage möglichst den gemessenen Durchschnittsverbrauch beim Drucken ein. Hersteller-Maximalleistungen sind dafür meist ungeeignet.</p></div>
+ <div class="panel"><h2>Verfügbare Drucker</h2><div id="printerList"></div></div>
 </section>
 <section id="view-materials" class="hidden">
  <div class="page-top"><h1>Materialien</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
@@ -170,9 +181,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
 (()=>{
 const $=id=>document.getElementById(id);
 const defaults=[{name:"PLA",price:25},{name:"PETG",price:28},{name:"ABS",price:24},{name:"TPU",price:32}];
-let materials=load("pp_materials",defaults),orders=load("pp_orders",[]),last=null;
+let materials=load("pp_materials",defaults),orders=load("pp_orders",[]),last=null,customPrinters=load("pp_custom_printers",[]);
 const printerProfiles={x1c:{name:"Bambu Lab X1 Carbon",pla:105},a1mini:{name:"Bambu Lab A1 mini",pla:80},a1:{name:"Bambu Lab A1",pla:95},p1p:{name:"Bambu Lab P1P",pla:110},p1s:{name:"Bambu Lab P1S",pla:105},x1e:{name:"Bambu Lab X1E",pla:185}};
-function applyPrinter(){const key=$("printer").value,profile=printerProfiles[key];if(profile){$("power").value=profile.pla;$("printer-hint").textContent=profile.name+": Richtwert für PLA im Druckbetrieb ("+profile.pla+" W). Je nach Material, Temperatur und Druckprofil kann der Verbrauch abweichen. Du kannst den Wert manuell anpassen.";}else{$("printer-hint").textContent="Trage den durchschnittlichen Verbrauch deines Druckers in Watt ein. Am besten misst du ihn mit einer geeigneten Energiemesssteckdose.";}calc();}
+function allPrinters(){return {...printerProfiles,...Object.fromEntries(customPrinters.map(p=>[p.id,{name:p.name,pla:p.power}]))};}
+function renderPrinterOptions(){const select=$("printer"),old=select.value,all=allPrinters();select.innerHTML=Object.entries(all).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join("");if(all[old])select.value=old;else select.value="x1c";}
+function renderPrinters(){const all=allPrinters();$("printerList").innerHTML=Object.entries(all).map(([id,p])=>`<div class="item"><div><b>${esc(p.name)}</b><small>${p.pla} W durchschnittlich</small></div>${customPrinters.some(x=>x.id===id)?`<button class="btn danger" data-printer-remove="${esc(id)}">Entfernen</button>`:`<span class="note">Vorlage</span>`}</div>`).join("");document.querySelectorAll("[data-printer-remove]").forEach(b=>b.onclick=()=>{customPrinters=customPrinters.filter(p=>p.id!==b.dataset.printerRemove);localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));renderPrinterOptions();renderPrinters();if($("printer").value!==b.dataset.printerRemove)calc();});}
+function applyPrinter(){const key=$("printer").value,profile=allPrinters()[key];if(profile){$("power").value=profile.pla;$("printer-hint").textContent=profile.name+": Richtwert für PLA im Druckbetrieb ("+profile.pla+" W). Je nach Material, Temperatur und Druckprofil kann der Verbrauch abweichen. Du kannst den Wert manuell anpassen.";}else{$("printer-hint").textContent="Trage den durchschnittlichen Verbrauch deines Druckers in Watt ein. Am besten misst du ihn mit einer geeigneten Energiemesssteckdose.";}calc();}
 function load(k,f){try{let v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}}
 function persist(){localStorage.setItem("pp_materials",JSON.stringify(materials));localStorage.setItem("pp_orders",JSON.stringify(orders))}
 function n(id){let v=Number($(id).value);return Number.isFinite(v)&&v>=0?v:0}
@@ -206,18 +220,19 @@ function renderOrders(){
  updateDashboard();
 }
 function navigate(view){
- ["dashboard","calc","materials","orders","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+ ["dashboard","calc","materials","orders","printers","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
  window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 ["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
 $("printer").addEventListener("change",applyPrinter);
+$("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=Number($("newPrinterPower").value);if(!name||!Number.isFinite(power)||power<=0||power>5000){alert("Bitte Modellname und einen gültigen Verbrauch zwischen 1 und 5000 Watt eingeben.");return;}const id="custom_"+Date.now().toString(36);customPrinters.push({id,name,power});localStorage.setItem("pp_custom_printers",JSON.stringify(customPrinters));$("newPrinterName").value="";renderPrinterOptions();$("printer").value=id;applyPrinter();renderPrinters();};
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
 $("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
 $("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Drucker","Verbrauch (W)","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.printer||"",o.power||"",o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
-renderMaterialOptions();renderOrders();updateDashboard();calc();
+renderPrinterOptions();renderPrinters();renderMaterialOptions();renderOrders();updateDashboard();calc();
 })();
 </script>
 <script>
