@@ -178,6 +178,11 @@ const SUPABASE_URL = "https://rilpycrzcwztbicimqkr.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xOw0jjxzR7ySg7-0QhfSxw_sSTeXgAB";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $auth = id => document.getElementById(id);
+let activeProfileUser = null;
+let profileEdited = false;
+let profileLoadVersion = 0;
+$auth("profile-name").addEventListener("input", () => { profileEdited = true; });
+$auth("profile-currency").addEventListener("change", () => { profileEdited = true; });
 const email = () => $auth("auth-email").value.trim();
 const password = () => $auth("auth-password").value;
 const message = (text, good=false) => {
@@ -194,19 +199,29 @@ function showSession(session) {
   $auth("auth-logout").classList.toggle("hidden", !loggedIn);
   $auth("profile-email").textContent = loggedIn ? session.user.email : "Bitte anmelden, um dein Profil zu verwalten.";
   if (loggedIn) {
-    $auth("profile-name").value = session.user.user_metadata?.display_name || "";
-    loadProfile(session.user.id);
+    if (activeProfileUser !== session.user.id) {
+      activeProfileUser = session.user.id;
+      profileEdited = false;
+      loadProfile(session.user.id);
+    }
+  } else {
+    activeProfileUser = null;
+    profileEdited = false;
+    profileLoadVersion++;
   }
   renderProfileProjects();
 }
 async function loadProfile(userId) {
+  const version = ++profileLoadVersion;
   $auth("profile-message").textContent = "Profil wird geladen …";
   const { data, error } = await supabase.from("profiles").select("display_name,preferred_currency").eq("user_id", userId).maybeSingle();
+  if (version !== profileLoadVersion || activeProfileUser !== userId || profileEdited) return;
   if (error) { $auth("profile-message").textContent = "Profil konnte nicht geladen werden: " + error.message; return; }
   if (data) {
     $auth("profile-name").value = data.display_name || "";
     $auth("profile-currency").value = data.preferred_currency || "EUR";
   }
+  profileEdited = false;
   $auth("profile-message").textContent = "Profil erfolgreich aus der Cloud geladen.";
 }
 function renderProfileProjects() {
@@ -249,16 +264,34 @@ $auth("auth-logout").addEventListener("click", async () => {
 
 // Profil speichern: persönliche Einstellungen gehören zum angemeldeten Benutzer.
 $auth("profile-save").addEventListener("click", async () => {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) { $auth("profile-message").textContent = "Bitte zuerst anmelden."; return; }
-  const displayName = $auth("profile-name").value.trim();
-  const currency = $auth("profile-currency").value;
-  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, display_name: displayName, preferred_currency: currency }, { onConflict: "user_id" });
-  if (error) { $auth("profile-message").textContent = "Speichern fehlgeschlagen: " + error.message; return; }
-  const { error: metaError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
-  if (metaError) { $auth("profile-message").textContent = "Profil gespeichert; Kontoname konnte nicht aktualisiert werden: " + metaError.message; return; }
-  $auth("profile-message").textContent = "Profil erfolgreich gespeichert.";
-  $auth("currency").value = currency; document.getElementById("currency").dispatchEvent(new Event("input"));
+  const button = $auth("profile-save");
+  button.disabled = true;
+  button.textContent = "Wird gespeichert …";
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Bitte zuerst anmelden.");
+    const displayName = $auth("profile-name").value.trim();
+    const currency = $auth("profile-currency").value;
+    const { data, error } = await supabase.from("profiles")
+      .upsert({ user_id: user.id, display_name: displayName, preferred_currency: currency }, { onConflict: "user_id" })
+      .select("display_name,preferred_currency").single();
+    if (error) throw error;
+    const { error: metaError } = await supabase.auth.updateUser({ data: { display_name: displayName } });
+    if (metaError) throw new Error("Profil in der Datenbank gespeichert, aber Kontoname konnte nicht aktualisiert werden: " + metaError.message);
+    profileEdited = false;
+    profileLoadVersion++;
+    $auth("profile-name").value = data.display_name || "";
+    $auth("profile-currency").value = data.preferred_currency || "EUR";
+    $auth("profile-message").textContent = "Gespeichert: " + (data.display_name || "Name leer") + " · " + data.preferred_currency;
+    $auth("currency").value = data.preferred_currency || "EUR";
+    document.getElementById("currency").dispatchEvent(new Event("input"));
+  } catch (error) {
+    $auth("profile-message").textContent = "Speichern fehlgeschlagen: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Profil speichern";
+  }
 });
 $auth("password-change").addEventListener("click", async () => {
   const newPassword = $auth("profile-password").value;
