@@ -9,42 +9,59 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>PRINTPREIS – 3D Print Calculator</title>
 <style>
-:root{color-scheme:dark;--bg:#151a20;--panel:#202830;--panel2:#28323c;--line:#394550;--text:#f4f6f8;--muted:#aab5bf;--accent:#e58a45;--green:#73c69a;--red:#f18a83}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:760px;margin:auto;padding:16px 14px 36px}
-header{background:linear-gradient(135deg,#252e37,#171d23);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px}
-.brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:11px;letter-spacing:1.5px}
-.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.beta{font-size:11px;background:#294436;color:#a6e2bc;padding:5px 9px;border-radius:20px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.tab,.btn{border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);padding:11px 12px;font-weight:650}
-.tab.active{border-color:var(--accent);background:#493323}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn.danger{color:#ffb1aa}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}
-h2{font-size:17px;margin:0 0 13px}h3{font-size:14px;margin:0 0 10px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-label{display:block;color:var(--muted);font-size:12px}
-input,select{display:block;width:100%;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);min-width:0}
-.result{background:#242d35;border:1px solid #46525d;border-radius:15px;padding:18px;margin:12px 0}
-.result .kicker{color:#c1cbd3;font-size:11px;letter-spacing:1px}.price{font-size:34px;font-weight:850;margin:3px 0 12px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #46525d;padding-top:12px}.stats small{display:block;color:#b8c2ca}.stats strong{font-size:17px}
-.rows{display:grid;gap:9px}.line{display:flex;justify-content:space-between;gap:12px}.line span{color:var(--muted)}
+:root{color-scheme:light;--bg:#f4f6fa;--panel:#fff;--panel2:#f7f8fb;--line:#e4e8ef;--text:#172033;--muted:#758096;--accent:#5368e8;--accent-soft:#eef0ff;--green:#16865d;--red:#cf4b4b;--shadow:0 8px 26px rgba(24,36,64,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:980px;margin:auto;padding:22px 18px 48px}
+header{padding:10px 2px 24px;margin-bottom:8px}.brand{font-size:25px;font-weight:900;letter-spacing:1.6px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:10px;letter-spacing:1.7px;font-weight:700}
+.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.beta{font-size:11px;background:var(--accent-soft);color:var(--accent);padding:6px 11px;border-radius:20px;font-weight:750}
+.welcome{margin:8px 0 4px;font-size:27px;letter-spacing:-.7px;font-weight:800}.subwelcome{color:var(--muted);margin:0}
+.page-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}.page-top h1{font-size:23px;margin:0;letter-spacing:-.5px}.back{border:0;background:transparent;color:var(--accent);font-weight:700;padding:8px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;color:var(--muted);font-size:12px;font-weight:650}
+input,select{display:block;width:100%;margin-top:6px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);min-width:0;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(83,104,232,.12)}
+.result{background:linear-gradient(135deg,#25356f,#5368e8);color:#fff;border-radius:19px;padding:22px;margin:15px 0;box-shadow:0 12px 28px rgba(67,85,198,.2)}
+.result .kicker{color:#dce1ff;font-size:11px;letter-spacing:1px;font-weight:750}.price{font-size:36px;font-weight:850;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid rgba(255,255,255,.22);padding-top:13px}.stats small{display:block;color:#dce1ff}.stats strong{font-size:17px}
+.rows{display:grid;gap:10px}.line{display:flex;justify-content:space-between;gap:12px}.line span{color:var(--muted)}
 .actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1}
-.hidden{display:none!important}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);margin-bottom:8px}.item small{display:block;color:var(--muted)}
+.btn{border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--text);padding:11px 14px;font-weight:700}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.danger{color:var(--red)}
+.hidden{display:none!important}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:9px}.item small{display:block;color:var(--muted)}
 .note{font-size:12px;color:var(--muted)}.good{color:var(--green)}.bad{color:var(--red)}
-footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
-@media(max-width:430px){.shell{padding:10px}.grid{gap:9px}.panel{padding:13px}.price{font-size:30px}.tab{padding:10px 5px;font-size:13px}}
-@media print{body{background:white;color:black}.shell{max-width:none}.no-print,nav,footer{display:none!important}.panel,.result{break-inside:avoid;background:white;color:black;border:1px solid #aaa}.result .kicker,.stats small,.line span,.note,label{color:#444}input,select{border:0;background:white;color:black;padding:2px}}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:17px 0}
+.dash-card{border:1px solid var(--line);border-radius:18px;background:#fff;padding:19px;text-align:left;color:var(--text);box-shadow:var(--shadow);min-height:145px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s,border-color .15s}
+.dash-card:active{transform:scale(.985)}.dash-icon{width:39px;height:39px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);font-size:20px;font-weight:800}.dash-card strong{display:block;font-size:16px;margin-top:12px}.dash-card small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:20px;display:block;margin-top:3px}
+.section-hint{color:var(--muted);font-size:13px;margin:-6px 0 16px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
+@media(max-width:520px){.shell{padding:13px 12px 35px}.grid{gap:10px}.panel{padding:16px}.price{font-size:32px}.welcome{font-size:24px}.dashboard-grid{gap:10px}.dash-card{padding:15px;min-height:135px}.overview{gap:7px}.metric{padding:11px 9px}.metric strong{font-size:17px}.page-top h1{font-size:21px}}
+@media print{body{background:white;color:black}.shell{max-width:none}.no-print,footer{display:none!important}.panel,.result{break-inside:avoid;background:white;color:black;border:1px solid #aaa}.result .kicker,.stats small,.line span,.note,label{color:#444}input,select{border:0;background:white;color:black;padding:2px}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header>
- <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT COST CALCULATOR</div></div><span class="beta">BETA 2.0</span></div>
- <p style="margin:15px 0 0;color:#c5cdd4">Kalkulieren. Planen. Verkaufen.</p>
+ <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT MANAGEMENT</div></div><span class="beta">BETA 2.0</span></div>
 </header>
-<nav class="no-print" aria-label="Navigation">
- <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button><button class="tab" data-view="profile">Profil</button>
-</nav>
-<section class="panel no-print" id="auth-panel">
+<main>
+<section id="view-dashboard">
+ <p class="tag">DEIN ARBEITSBEREICH</p><h1 class="welcome">Willkommen bei PRINTPREIS</h1><p class="subwelcome">Kalkuliere, verwalte und behalte deine 3D-Druck-Projekte im Blick.</p>
+ <div class="overview">
+  <div class="metric"><small>Gespeicherte Aufträge</small><strong id="dash-orders">0</strong></div>
+  <div class="metric"><small>Materialien</small><strong id="dash-materials">0</strong></div>
+  <div class="metric"><small>Auftragswert</small><strong id="dash-revenue">–</strong></div>
+ </div>
+ <h2 style="margin:22px 0 0">Was möchtest du tun?</h2>
+ <div class="dashboard-grid">
+  <button class="dash-card" data-view="calc"><span class="dash-icon">＋</span><span><strong>Neu kalkulieren</strong><small>Verkaufspreis und Kosten berechnen</small></span></button>
+  <button class="dash-card" data-view="materials"><span class="dash-icon">▦</span><span><strong>Materialien</strong><small>Filamente und Einkaufspreise verwalten</small></span></button>
+  <button class="dash-card" data-view="orders"><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
+  <button class="dash-card" data-view="profile"><span class="dash-icon">◉</span><span><strong>Mein Profil</strong><small>Konto und Einstellungen verwalten</small></span></button>
+ </div>
+ <section class="panel no-print" id="auth-panel">
+
  <h2>PRINTPREIS Konto</h2>
  <p class="note" id="auth-status">Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.</p>
  <div class="grid">
@@ -58,8 +75,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  </div>
  <p class="note" id="auth-message" aria-live="polite"></p>
 </section>
-<main>
-<section id="view-calc">
+</section>
+<section id="view-calc" class="hidden">
+ <div class="page-top"><h1>Kalkulator</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
+ <p class="section-hint">Erstelle eine genaue Kosten- und Verkaufspreiskalkulation.</p>
  <div class="panel">
   <h2>Neuen Druck kalkulieren</h2>
   <div class="grid">
@@ -87,6 +106,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <p class="note">Hinweis: Kalkulationshilfe, keine Steuer- oder Rechtsberatung. Umsatzsteuer, Versand, Plattformgebühren, Gemeinkosten und individuelle Risiken gegebenenfalls ergänzen.</p>
 </section>
 <section id="view-materials" class="hidden">
+ <div class="page-top"><h1>Materialien</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
+ <p class="section-hint">Verwalte deine Filamente und deren Einkaufspreise.</p>
  <div class="panel"><h2>Filament verwalten</h2><div class="grid">
   <label>Materialname<input id="newName" placeholder="z. B. PLA Matt"></label>
   <label>Preis pro kg<input id="newPrice" type="number" min="0.01" step="0.01" value="25"></label>
@@ -94,11 +115,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <div id="materialList"></div>
 </section>
 <section id="view-orders" class="hidden">
+ <div class="page-top"><h1>Aufträge</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
  <div class="panel"><div class="headrow"><h2 style="margin:0">Gespeicherte Aufträge</h2><span class="note" id="orderCount">0 Aufträge</span></div></div>
  <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
  <p class="note">Daten werden lokal in diesem Browser gespeichert. Sie werden nicht automatisch zwischen Geräten synchronisiert.</p>
 </section>
 <section id="view-profile" class="hidden">
+ <div class="page-top"><h1>Mein Profil</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
  <div class="panel">
   <h2>Mein Profil</h2>
   <p class="note">Verwalte hier deine Kontodaten und persönlichen Einstellungen.</p>
@@ -149,23 +172,36 @@ function calc(){
  let rows=[["Material",mat],["Strom",energy],["Arbeitszeit",labor],["Maschinenkosten",wear],["Verpackung",pack],["Ausschussreserve",reserve],["Selbstkosten",cost]];
  $("breakdown").innerHTML=rows.map(([k,v],i)=>`<div class="line" ${i===6?'style="border-top:1px solid var(--line);padding-top:9px"':""}><span>${k}</span><b>${fmt(v)}</b></div>`).join("");
 }
+function updateDashboard(){
+ $("dash-orders").textContent=orders.length;
+ $("dash-materials").textContent=materials.length;
+ const total=orders.reduce((sum,o)=>sum+(Number(o.total)||0),0);
+ const currency=orders[0]?.currency||$("currency").value||"EUR";
+ $("dash-revenue").textContent=new Intl.NumberFormat(undefined,{style:"currency",currency}).format(total);
+}
 function renderMaterials(){
  $("materialList").innerHTML=materials.map((m,i)=>`<div class="item"><div><b>${esc(m.name)}</b><small>${fmt(m.price)} / kg</small></div><button class="btn danger" data-remove="${i}">Entfernen</button></div>`).join("");
  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(materials.length<2){alert("Mindestens ein Material muss vorhanden sein.");return}materials.splice(+b.dataset.remove,1);persist();renderMaterialOptions()});
+ updateDashboard();
 }
 function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
  $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
+ updateDashboard();
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));["calc","materials","orders","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==b.dataset.view))});
+function navigate(view){
+ ["dashboard","calc","materials","orders","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 ["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:.12,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
 $("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
 $("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
-renderMaterialOptions();renderOrders();calc();
+renderMaterialOptions();renderOrders();updateDashboard();calc();
 })();
 </script>
 <script>
