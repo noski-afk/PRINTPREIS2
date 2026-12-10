@@ -1,4 +1,4 @@
-const CACHE="printpreis-v19";
+const CACHE="printpreis-v20";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install", event => {
