@@ -252,8 +252,43 @@ function renderMaterials(){
 }
 function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
- $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.actualSalePrice??o.total)}</b><small class="${Number(o.netProfit??o.profit??0)>=0?"good":"bad"}">Gewinn: ${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.netProfit??o.profit??0)}</small><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
- document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
+ const money=(v,cur)=>new Intl.NumberFormat(undefined,{style:"currency",currency:cur||"EUR"}).format(Number(v)||0);
+ $("orderList").innerHTML=orders.length?orders.map(o=>{
+  const hasActual=o.actualCost!==undefined&&o.actualCost!==null&&o.actualCost!==""&&o.actualSalePrice!==undefined&&o.actualSalePrice!==null&&o.actualSalePrice!=="";
+  const feeRate=((Number(o.platformFeeRate)||0)+(Number(o.paymentFeeRate)||0))/100;
+  const actualProfit=hasActual?Number(o.actualSalePrice)-Number(o.actualCost)-Number(o.actualSalePrice)*feeRate:0;
+  const plannedProfit=Number(o.netProfit??o.profit??0),delta=actualProfit-plannedProfit;
+  return `<div class="panel">
+   <div class="headrow"><div style="min-width:0"><b>${esc(o.name)}</b><small class="note" style="display:block">${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · Soll: ${o.grams} g / ${o.hours} h</small></div><button class="btn danger" data-delete="${esc(o.id)}">Löschen</button></div>
+   <div class="grid" style="margin-top:12px"><div><small class="note">Geplanter Verkaufspreis</small><b>${money(o.actualSalePrice??o.total,o.currency)}</b></div><div><small class="note">Geplanter Gewinn</small><b>${money(plannedProfit,o.currency)}</b></div></div>
+   <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--accent);font-weight:750">Soll-Ist-Vergleich erfassen</summary>
+    <p class="note">Trage nach dem Druck die tatsächlichen Werte ein. Ist-Kosten und Gewinn werden mit deiner ursprünglichen Kalkulation verglichen.</p>
+    <div class="grid">
+     <label>Ist-Materialverbrauch (g)<input type="number" min="0" step="0.1" data-actual-grams="${esc(o.id)}" value="${o.actualGrams??o.grams??0}"></label>
+     <label>Ist-Druckzeit (Std.)<input type="number" min="0" step="0.1" data-actual-hours="${esc(o.id)}" value="${o.actualPrintHours??o.hours??0}"></label>
+     <label>Ist-Selbstkosten (${esc(o.currency||"EUR")})<input type="number" min="0" step="0.01" data-actual-cost="${esc(o.id)}" value="${o.actualCost??""}" placeholder="Tatsächliche Gesamtkosten"></label>
+     <label>Ist-Verkaufspreis (${esc(o.currency||"EUR")})<input type="number" min="0" step="0.01" data-actual-sale="${esc(o.id)}" value="${o.actualSalePrice??""}" placeholder="Tatsächlich erzielt"></label>
+    </div>
+    <button class="btn primary" data-save-actual="${esc(o.id)}" style="width:100%;margin-top:12px">Ist-Werte speichern</button>
+    ${hasActual?`<div class="panel" style="margin:12px 0 0;background:var(--panel2);box-shadow:none"><div class="rows">
+      <div class="line"><span>Ist-Gewinn nach Gebühren</span><b class="${actualProfit>=0?"good":"bad"}">${money(actualProfit,o.currency)}</b></div>
+      <div class="line"><span>Abweichung zum geplanten Gewinn</span><b class="${delta>=0?"good":"bad"}">${delta>=0?"+":""}${money(delta,o.currency)}</b></div>
+      <div class="line"><span>Abweichung Druckzeit</span><b>${(Number(o.actualPrintHours)-Number(o.hours||0)).toFixed(1).replace(".",",")} Std.</b></div>
+      <div class="line"><span>Abweichung Material</span><b>${(Number(o.actualGrams)-Number(o.grams||0)).toFixed(1).replace(".",",")} g</b></div>
+    </div></div>`:'<p class="note">Noch kein Ist-Ergebnis gespeichert.</p>'}
+   </details>
+  </div>`;
+ }).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm("Diesen Auftrag wirklich löschen?")){orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()}});
+ document.querySelectorAll("[data-save-actual]").forEach(b=>b.onclick=()=>{
+  const id=b.dataset.saveActual,o=orders.find(x=>String(x.id)===id);if(!o)return;
+  const read=attr=>{const el=document.querySelector("["+attr+'="'+id+'"]');return el?el.value:""};
+  const grams=read("data-actual-grams"),hours=read("data-actual-hours"),cost=read("data-actual-cost"),sale=read("data-actual-sale");
+  if(cost===""||sale===""){alert("Bitte Ist-Selbstkosten und Ist-Verkaufspreis eintragen.");return}
+  if([grams,hours,cost,sale].some(v=>!Number.isFinite(Number(v))||Number(v)<0)){alert("Bitte nur gültige, nicht negative Werte eintragen.");return}
+  o.actualGrams=Number(grams);o.actualPrintHours=Number(hours);o.actualCost=Number(cost);o.actualSalePrice=Number(sale);
+  persist();renderOrders();
+ });
  updateDashboard();
 }
 function navigate(view){
