@@ -254,13 +254,13 @@ function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
  const money=(v,cur)=>new Intl.NumberFormat(undefined,{style:"currency",currency:cur||"EUR"}).format(Number(v)||0);
  $("orderList").innerHTML=orders.length?orders.map(o=>{
-  const hasActual=o.actualCost!==undefined&&o.actualCost!==null&&o.actualCost!==""&&o.actualSalePrice!==undefined&&o.actualSalePrice!==null&&o.actualSalePrice!=="";
+  const hasActual=o.actualCost!==undefined&&o.actualCost!==null&&o.actualCost!==""&&o.actualRealSalePrice!==undefined&&o.actualRealSalePrice!==null&&o.actualRealSalePrice!=="";
   const feeRate=((Number(o.platformFeeRate)||0)+(Number(o.paymentFeeRate)||0))/100;
-  const actualProfit=hasActual?Number(o.actualSalePrice)-Number(o.actualCost)-Number(o.actualSalePrice)*feeRate:0;
+  const actualProfit=hasActual?Number(o.actualRealSalePrice)-Number(o.actualCost)-Number(o.actualRealSalePrice)*feeRate:0;
   const plannedProfit=Number(o.netProfit??o.profit??0),delta=actualProfit-plannedProfit;
   return `<div class="panel">
    <div class="headrow"><div style="min-width:0"><b>${esc(o.name)}</b><small class="note" style="display:block">${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · Soll: ${o.grams} g / ${o.hours} h</small></div><button class="btn danger" data-delete="${esc(o.id)}">Löschen</button></div>
-   <div class="grid" style="margin-top:12px"><div><small class="note">Geplanter Verkaufspreis</small><b>${money(o.actualSalePrice??o.total,o.currency)}</b></div><div><small class="note">Geplanter Gewinn</small><b>${money(plannedProfit,o.currency)}</b></div></div>
+   <div class="grid" style="margin-top:12px"><div><small class="note">Geplanter Verkaufspreis</small><b>${money(o.salePrice??o.total,o.currency)}</b></div><div><small class="note">Geplanter Gewinn</small><b>${money(plannedProfit,o.currency)}</b></div></div>
    <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--accent);font-weight:750">Soll-Ist-Vergleich erfassen</summary>
     <p class="note">Trage nach dem Druck die tatsächlichen Werte ein. Ist-Kosten und Gewinn werden mit deiner ursprünglichen Kalkulation verglichen.</p>
     <div class="grid">
@@ -286,7 +286,7 @@ function renderOrders(){
   const grams=read("data-actual-grams"),hours=read("data-actual-hours"),cost=read("data-actual-cost"),sale=read("data-actual-sale");
   if(cost===""||sale===""){alert("Bitte Ist-Selbstkosten und Ist-Verkaufspreis eintragen.");return}
   if([grams,hours,cost,sale].some(v=>!Number.isFinite(Number(v))||Number(v)<0)){alert("Bitte nur gültige, nicht negative Werte eintragen.");return}
-  o.actualGrams=Number(grams);o.actualPrintHours=Number(hours);o.actualCost=Number(cost);o.actualSalePrice=Number(sale);
+  o.actualGrams=Number(grams);o.actualPrintHours=Number(hours);o.actualCost=Number(cost);o.actualRealSalePrice=Number(sale);
   persist();renderOrders();
  });
  updateDashboard();
