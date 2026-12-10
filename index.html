@@ -340,6 +340,7 @@ function renderOrders(){
   persist();renderOrders();
  });
  updateDashboard();
+ renderProfitOverview();
 }
 function navigate(view){
  ["dashboard","calc","materials","orders","printers","profit","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
