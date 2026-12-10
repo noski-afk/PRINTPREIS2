@@ -241,7 +241,7 @@ function calc(){
 function updateDashboard(){
  $("dash-orders").textContent=orders.length;
  $("dash-materials").textContent=materials.length;
- const total=orders.reduce((sum,o)=>sum+(Number(o.total)||0),0);
+ const total=orders.reduce((sum,o)=>sum+(Number(o.actualSalePrice??o.total)||0),0);
  const currency=orders[0]?.currency||$("currency").value||"EUR";
  $("dash-revenue").textContent=new Intl.NumberFormat(undefined,{style:"currency",currency}).format(total);
 }
@@ -252,7 +252,7 @@ function renderMaterials(){
 }
 function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
- $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
+ $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.actualSalePrice??o.total)}</b><small class="${Number(o.netProfit??o.profit??0)>=0?"good":"bad"}">Gewinn: ${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.netProfit??o.profit??0)}</small><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
  updateDashboard();
 }
