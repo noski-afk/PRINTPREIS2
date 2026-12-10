@@ -85,6 +85,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
   <button class="dash-card" data-view="materials"><span class="dash-icon">▦</span><span><strong>Materialien</strong><small>Filamente und Einkaufspreise verwalten</small></span></button>
   <button class="dash-card" data-view="orders" data-orders-feature><span class="dash-icon">▤</span><span><strong>Aufträge</strong><small>Gespeicherte Kalkulationen ansehen</small></span></button>
   <button class="dash-card" data-view="printers"><span class="dash-icon">▣</span><span><strong>Meine Drucker</strong><small>Druckermodelle, Strom und Maschinenkosten verwalten</small></span></button>
+  <button class="dash-card" data-view="profit" data-orders-feature><span class="dash-icon">↗</span><span><strong>Gewinnübersicht</strong><small>Monatlicher Umsatz, Kosten und echter Gewinn</small></span></button>
   <button class="dash-card" data-view="profile"><span class="dash-icon">◉</span><span><strong>Mein Profil</strong><small>Konto und Einstellungen verwalten</small></span></button>
  </div>
 </section>
@@ -155,6 +156,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
  <div class="panel"><div class="headrow"><h2 style="margin:0">Gespeicherte Aufträge</h2><span class="note" id="orderCount">0 Aufträge</span></div></div>
  <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
  <p class="note" id="order-sync-info">Aufträge werden lokal auf diesem Gerät gespeichert. Die Cloud-Speicherung kannst du in den Einstellungen aktivieren.</p>
+</section>
+<section id="view-profit" class="hidden" data-orders-feature>
+ <div class="page-top"><h1>Gewinnübersicht</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
+ <p class="section-hint">Hier zählen nur Aufträge mit gespeicherten Ist-Werten als tatsächlicher Umsatz und Gewinn. Nicht abgeschlossene Aufträge bleiben separat sichtbar.</p>
+ <div class="panel">
+  <label>Auswertungsmonat<input id="profit-month" type="month"></label>
+  <div class="overview" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+   <div class="metric"><small>Tatsächlicher Umsatz</small><strong id="profit-revenue">–</strong></div>
+   <div class="metric"><small>Tatsächliche Kosten</small><strong id="profit-costs">–</strong></div>
+   <div class="metric"><small>Echter Gewinn</small><strong id="profit-net">–</strong></div>
+   <div class="metric"><small>Abgeschlossene Aufträge</small><strong id="profit-completed">0</strong></div>
+  </div>
+  <div class="line"><span>Offene / nicht erfasste Aufträge</span><b id="profit-pending">0</b></div>
+ </div>
+ <div class="panel"><h2>Aufträge im ausgewählten Monat</h2><div id="profit-month-list" class="rows"><p class="note">Noch keine Daten vorhanden.</p></div></div>
+ <p class="note">Die Auswertung basiert auf dem tatsächlichen Verkaufspreis und den eingetragenen Ist-Selbstkosten. Bei älteren Aufträgen ohne Datum wird ersatzweise das Erstellungsdatum aus der Auftrags-ID verwendet.</p>
 </section>
 <section id="view-profile" class="hidden">
  <div class="page-top"><h1>Mein Profil</h1><button class="back" data-view="dashboard">← Dashboard</button></div>
@@ -249,6 +266,26 @@ function renderMaterials(){
  $("materialList").innerHTML=materials.map((m,i)=>`<div class="item"><div><b>${esc(m.name)}</b><small>${fmt(m.price)} / kg</small></div><button class="btn danger" data-remove="${i}">Entfernen</button></div>`).join("");
  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(materials.length<2){alert("Mindestens ein Material muss vorhanden sein.");return}materials.splice(+b.dataset.remove,1);persist();renderMaterialOptions()});
  updateDashboard();
+ renderProfitOverview();
+}
+function orderDate(o){if(o.createdAt){const d=new Date(o.createdAt);if(!isNaN(d))return d;}const id=Number(o.id);return Number.isFinite(id)&&id>0?new Date(id):null;}
+function renderProfitOverview(){
+ const monthEl=$("profit-month");if(!monthEl)return;
+ if(!monthEl.value){const now=new Date();monthEl.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");}
+ const month=monthEl.value,selected=orders.filter(o=>{const d=orderDate(o);return d&&d.toISOString().slice(0,7)===month;});
+ const completed=selected.filter(o=>o.actualCost!==undefined&&o.actualCost!==null&&o.actualCost!==""&&o.actualRealSalePrice!==undefined&&o.actualRealSalePrice!==null&&o.actualRealSalePrice!=="");
+ const pending=selected.length-completed.length;
+ const revenue=completed.reduce((sum,o)=>sum+Number(o.actualRealSalePrice||0),0);
+ const costs=completed.reduce((sum,o)=>sum+Number(o.actualCost||0),0);
+ const profit=completed.reduce((sum,o)=>{const fees=(Number(o.actualRealSalePrice)||0)*((Number(o.platformFeeRate)||0)+(Number(o.paymentFeeRate)||0))/100;return sum+Number(o.actualRealSalePrice||0)-Number(o.actualCost||0)-fees;},0);
+ const currency=completed[0]?.currency||selected[0]?.currency||$("currency").value||"EUR";
+ const money=v=>new Intl.NumberFormat(undefined,{style:"currency",currency}).format(v);
+ $("profit-revenue").textContent=money(revenue);$("profit-costs").textContent=money(costs);$("profit-net").textContent=money(profit);$("profit-net").className=profit>=0?"good":"bad";
+ $("profit-completed").textContent=completed.length;$("profit-pending").textContent=pending;
+ $("profit-month-list").innerHTML=selected.length?selected.map(o=>{
+  const done=completed.includes(o),value=done?Number(o.actualRealSalePrice)-Number(o.actualCost)-Number(o.actualRealSalePrice)*((Number(o.platformFeeRate)||0)+(Number(o.paymentFeeRate)||0))/100:Number(o.netProfit??o.profit??0);
+  return '<div class="line"><span>'+esc(o.name||"Druckauftrag")+' <small class="note">'+(done?"Ist-Ergebnis":"Noch kein Ist-Ergebnis")+'</small></span><b class="'+(done?(value>=0?"good":"bad"):"")+'">'+(done?money(value):"Geplant: "+money(value))+'</b></div>';
+ }).join(""):'<p class="note">Für diesen Monat sind keine Aufträge gespeichert.</p>';
 }
 function renderOrders(){
  $("orderCount").textContent=orders.length+" Aufträge";
@@ -268,7 +305,7 @@ function renderOrders(){
      <label>Ist-Materialverbrauch (g)<input type="number" min="0" step="0.1" data-actual-grams="${esc(o.id)}" value="${o.actualGrams??o.grams??0}"></label>
      <label>Ist-Druckzeit (Std.)<input type="number" min="0" step="0.1" data-actual-hours="${esc(o.id)}" value="${o.actualPrintHours??o.hours??0}"></label>
      <label>Ist-Selbstkosten (${esc(o.currency||"EUR")})<input type="number" min="0" step="0.01" data-actual-cost="${esc(o.id)}" value="${o.actualCost??""}" placeholder="Tatsächliche Gesamtkosten"></label>
-     <label>Ist-Verkaufspreis (${esc(o.currency||"EUR")})<input type="number" min="0" step="0.01" data-actual-sale="${esc(o.id)}" value="${o.actualSalePrice??""}" placeholder="Tatsächlich erzielt"></label>
+     <label>Ist-Verkaufspreis (${esc(o.currency||"EUR")})<input type="number" min="0" step="0.01" data-actual-sale="${esc(o.id)}" value="${o.actualRealSalePrice??""}" placeholder="Tatsächlich erzielt"></label>
     </div>
     <button class="btn primary" data-save-actual="${esc(o.id)}" style="width:100%;margin-top:12px">Ist-Werte speichern</button>
     ${hasActual?`<div class="panel" style="margin:12px 0 0;background:var(--panel2);box-shadow:none"><div class="rows">
@@ -305,16 +342,17 @@ function renderOrders(){
  updateDashboard();
 }
 function navigate(view){
- ["dashboard","calc","materials","orders","printers","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+ ["dashboard","calc","materials","orders","printers","profit","profile"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
  window.scrollTo({top:0,behavior:"smooth"});
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="calc"){editingOrderId=null;$("save").textContent="Auftrag speichern";}navigate(b.dataset.view);}));
+$("profit-month")?.addEventListener("change",renderProfitOverview);
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="profit")renderProfitOverview();if(b.dataset.view==="calc"){editingOrderId=null;$("save").textContent="Auftrag speichern";}navigate(b.dataset.view);}));
 ["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin","platformFee","paymentFee","actualPrice"].forEach(id=>$(id).addEventListener("input",calc));
 $("printer").addEventListener("change",applyPrinter);
 $("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=Number($("newPrinterPower").value);if(!name||!Number.isFinite(power)||power<=0||power>5000){alert("Bitte Modellname und einen gültigen Verbrauch zwischen 1 und 5000 Watt eingeben.");return;}const machine=Number($("newPrinterMachine").value);if(!Number.isFinite(machine)||machine<0||machine>1000){alert("Bitte gültige Maschinenkosten zwischen 0 und 1000 Euro pro Stunde eingeben.");return;}const id="custom_"+Date.now().toString(36);customPrinters.push({id,name,power,machine});saveCustomPrinters();$("newPrinterName").value="";$("newPrinterPower").value="120";$("newPrinterMachine").value="0.25";renderPrinterOptions();renderPrinterSuggestions();$("printer").value=id;applyPrinter();renderPrinters();};
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}
- if(editingOrderId){const index=orders.findIndex(o=>String(o.id)===editingOrderId);if(index>=0){orders[index]={...orders[index],...last,id:orders[index].id,actualGrams:orders[index].actualGrams,actualPrintHours:orders[index].actualPrintHours,actualCost:orders[index].actualCost,actualRealSalePrice:orders[index].actualRealSalePrice};persist();renderOrders();$("save").textContent="Änderungen speichern";alert("Gespeicherter Auftrag wurde aktualisiert.");return;}editingOrderId=null;}
- orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Neuer Auftrag wurde auf diesem Gerät gespeichert.")};
+ if(editingOrderId){const index=orders.findIndex(o=>String(o.id)===editingOrderId);if(index>=0){orders[index]={...orders[index],...last,id:orders[index].id,createdAt:orders[index].createdAt||new Date(Number(orders[index].id)||Date.now()).toISOString(),actualGrams:orders[index].actualGrams,actualPrintHours:orders[index].actualPrintHours,actualCost:orders[index].actualCost,actualRealSalePrice:orders[index].actualRealSalePrice};persist();renderOrders();$("save").textContent="Änderungen speichern";alert("Gespeicherter Auftrag wurde aktualisiert.");return;}editingOrderId=null;}
+ orders.unshift({...last,id:Date.now().toString(),createdAt:new Date().toISOString()});persist();renderOrders();alert("Neuer Auftrag wurde auf diesem Gerät gespeichert.")};
 $("reset").onclick=()=>{editingOrderId=null;$("save").textContent="Auftrag speichern";Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:30,platformFee:0,paymentFee:0,actualPrice:""}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
 $("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({id:"material_"+Date.now().toString(36),name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
