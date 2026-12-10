@@ -261,6 +261,7 @@ function renderOrders(){
   return `<div class="panel">
    <div class="headrow"><div style="min-width:0"><b>${esc(o.name)}</b><small class="note" style="display:block">${esc(o.printer||"Drucker nicht hinterlegt")} · ${esc(o.material)} · Soll: ${o.grams} g / ${o.hours} h</small></div><button class="btn danger" data-delete="${esc(o.id)}">Löschen</button></div>
    <div class="grid" style="margin-top:12px"><div><small class="note">Geplanter Verkaufspreis</small><b>${money(o.salePrice??o.total,o.currency)}</b></div><div><small class="note">Geplanter Gewinn</small><b>${money(plannedProfit,o.currency)}</b></div></div>
+   <button class="btn" data-open-order="${esc(o.id)}" style="width:100%;margin-top:12px">Kalkulation öffnen</button>
    <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--accent);font-weight:750">Soll-Ist-Vergleich erfassen</summary>
     <p class="note">Trage nach dem Druck die tatsächlichen Werte ein. Ist-Kosten und Gewinn werden mit deiner ursprünglichen Kalkulation verglichen.</p>
     <div class="grid">
@@ -279,6 +280,17 @@ function renderOrders(){
    </details>
   </div>`;
  }).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
+ document.querySelectorAll("[data-open-order]").forEach(b=>b.onclick=()=>{
+  const o=orders.find(x=>String(x.id)===b.dataset.openOrder);if(!o)return;
+  $("project").value=o.name||"";$("currency").value=o.currency||"EUR";
+  const mi=materials.findIndex(m=>m.name===o.material);if(mi>=0)$("material").value=String(mi);
+  const pe=Object.entries(allPrinters()).find(([,p])=>p.name===o.printer);if(pe)$("printer").value=pe[0];
+  $("grams").value=o.grams??0;$("hours").value=o.hours??0;$("minutes").value=o.minutes??0;
+  $("power").value=o.power??105;$("machine").value=o.machineRate??0.25;
+  $("margin").value=o.targetMargin??30;$("platformFee").value=(Number(o.platformFeeRate)||0)*100;
+  $("paymentFee").value=(Number(o.paymentFeeRate)||0)*100;$("actualPrice").value=o.actualSalePrice??"";
+  calc();navigate("calc");
+ });
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm("Diesen Auftrag wirklich löschen?")){orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()}});
  document.querySelectorAll("[data-save-actual]").forEach(b=>b.onclick=()=>{
   const id=b.dataset.saveActual,o=orders.find(x=>String(x.id)===id);if(!o)return;
