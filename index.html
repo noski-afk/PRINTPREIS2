@@ -107,14 +107,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0}
    <label>Maschinenkosten / Std.<input id="machine" type="number" min="0" step="0.05" value="0.25"></label>
    <label>Verpackung<input id="pack" type="number" min="0" step="0.05" value="0.50"></label>
    <label>Ausschussreserve (%)<input id="waste" type="number" min="0" max="500" value="5"></label>
-   <label>Gewinnaufschlag (%)<input id="margin" type="number" min="0" max="10000" value="40"></label>
+   <label>Gewünschte Gewinnmarge (%)<input id="margin" type="number" min="0" max="90" step="0.5" value="30"></label>
+   <label>Plattformgebühr (%)<input id="platformFee" type="number" min="0" max="50" step="0.1" value="0"></label>
+   <label>Zahlungsgebühr (%)<input id="paymentFee" type="number" min="0" max="20" step="0.1" value="0"></label>
+   <label>Tatsächlicher Verkaufspreis (optional)<input id="actualPrice" type="number" min="0" step="0.01" placeholder="Leer = Preisempfehlung"></label>
   </div>
  </div>
  <p class="note" id="printer-hint">X1 Carbon: Richtwert für PLA im Druckbetrieb. Der Wert lässt sich jederzeit manuell anpassen.</p>
  <div class="result">
   <div class="kicker">EMPFOHLENER VERKAUFSPREIS</div><div class="price" id="total">–</div>
-  <div class="stats"><div><small>Selbstkosten</small><strong id="cost">–</strong></div><div><small>Gewinnaufschlag</small><strong id="profit">–</strong></div></div>
+  <div class="stats"><div><small>Selbstkosten</small><strong id="cost">–</strong></div><div><small>Gewinn nach Gebühren</small><strong id="profit">–</strong></div></div>
  </div>
+ <div class="panel"><h3>Dein tatsächliches Ergebnis</h3><p class="note" id="profit-mode-hint">Ohne eigenen Verkaufspreis wird die Preisempfehlung zur Ergebnisberechnung verwendet.</p><div class="rows" id="profit-analysis"></div></div>
  <div class="panel"><h3>Kostenübersicht</h3><div class="rows" id="breakdown"></div></div>
  <div class="actions no-print"><button class="btn primary" id="save" data-orders-feature>Auftrag speichern</button><button class="btn" id="reset">Zurücksetzen</button><button class="btn" id="print">Drucken / PDF</button></div>
  <p class="note">Hinweis: Kalkulationshilfe, keine Steuer- oder Rechtsberatung. Umsatzsteuer, Versand, Plattformgebühren, Gemeinkosten und individuelle Risiken gegebenenfalls ergänzen.</p>
@@ -220,11 +224,19 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 function renderMaterialOptions(){let old=$("material").value;$("material").innerHTML=materials.map((m,i)=>`<option value="${i}">${esc(m.name)} · ${fmt(m.price)}/kg</option>`).join("");if(old<materials.length)$("material").value=old;renderMaterials();calc()}
 function calc(){
  let m=materials[Number($("material").value)]||materials[0];if(!m)return;
- let grams=n("grams"),hours=n("hours"),minutes=n("minutes"),mat=grams*m.price/1000,energy=hours*(n("power")/1000)*n("electricity"),labor=minutes/60*n("wage"),wear=hours*n("machine"),pack=n("pack"),base=mat+energy+labor+wear+pack,reserve=base*n("waste")/100,cost=base+reserve,profit=cost*n("margin")/100,total=cost+profit;
- last={name:$("project").value.trim(),printer:allPrinters()[$("printer").value]?.name||"Manueller Drucker",power:n("power"),machineRate:n("machine"),material:m.name,grams,hours,minutes,mat,energy,labor,wear,pack,reserve,cost,profit,total,currency:$("currency").value};
- $("total").textContent=fmt(total);$("cost").textContent=fmt(cost);$("profit").textContent=fmt(profit);
+ let grams=n("grams"),hours=n("hours"),minutes=n("minutes"),mat=grams*m.price/1000,energy=hours*(n("power")/1000)*n("electricity"),labor=minutes/60*n("wage"),wear=hours*n("machine"),pack=n("pack"),base=mat+energy+labor+wear+pack,reserve=base*n("waste")/100,cost=base+reserve;
+ const platformFeeRate=n("platformFee")/100,paymentFeeRate=n("paymentFee")/100,feeRate=platformFeeRate+paymentFeeRate,targetMargin=n("margin")/100,denominator=1-feeRate-targetMargin;
+ const recommendedTotal=denominator>0?cost/denominator:0,breakEven=feeRate<1?cost/(1-feeRate):0;
+ const enteredPrice=n("actualPrice"),usingActual=enteredPrice>0,salePrice=usingActual?enteredPrice:recommendedTotal,fees=salePrice*feeRate,netProfit=salePrice-cost-fees,profitMargin=salePrice>0?netProfit/salePrice*100:0;
+ last={name:$("project").value.trim(),printer:allPrinters()[$("printer").value]?.name||"Manueller Drucker",power:n("power"),machineRate:n("machine"),material:m.name,grams,hours,minutes,mat,energy,labor,wear,pack,reserve,cost,platformFeeRate,paymentFeeRate,fees,targetMargin:targetMargin*100,recommendedTotal,actualSalePrice:usingActual?enteredPrice:null,salePrice,netProfit,profitMargin,profit:netProfit,total:recommendedTotal,currency:$("currency").value};
+ $("total").textContent=denominator>0?fmt(recommendedTotal):"Nicht erreichbar";
+ $("cost").textContent=fmt(cost);$("profit").textContent=denominator>0?fmt(netProfit):"–";
+ $("profit-mode-hint").textContent=usingActual?"Berechnet mit deinem tatsächlichen Verkaufspreis.":"Berechnet mit der Preisempfehlung. Trage oben einen tatsächlichen Verkaufspreis ein, um dein Ergebnis zu prüfen.";
+ const analysis=[["Verwendeter Verkaufspreis",salePrice],["Plattform- und Zahlungsgebühren",fees],["Selbstkosten",cost],["Dein Gewinn",netProfit]];
+ $("profit-analysis").innerHTML=analysis.map(([k,v],i)=>`<div class="line" ${i===3?'style="border-top:1px solid var(--line);padding-top:9px"':""}><span>${k}</span><b class="${i===3?(netProfit>=0?"good":"bad"):""}">${fmt(v)}</b></div>`).join("")+`<div class="line"><span>Gewinnmarge</span><b class="${profitMargin>=0?"good":"bad"}">${profitMargin.toFixed(1).replace(".",",")} %</b></div><div class="line"><span>Break-even-Verkaufspreis</span><b>${fmt(breakEven)}</b></div>`;
  let rows=[["Material",mat],["Strom",energy],["Arbeitszeit",labor],["Maschinenkosten",wear],["Verpackung",pack],["Ausschussreserve",reserve],["Selbstkosten",cost]];
  $("breakdown").innerHTML=rows.map(([k,v],i)=>`<div class="line" ${i===6?'style="border-top:1px solid var(--line);padding-top:9px"':""}><span>${k}</span><b>${fmt(v)}</b></div>`).join("");
+ if(denominator<=0){$("profit-mode-hint").textContent="Die gewünschte Gewinnmarge und Gebühren ergeben zusammen mindestens 100 %. Bitte passe die Prozentsätze an.";}
 }
 function updateDashboard(){
  $("dash-orders").textContent=orders.length;
@@ -249,14 +261,14 @@ function navigate(view){
  window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
-["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
+["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin","platformFee","paymentFee","actualPrice"].forEach(id=>$(id).addEventListener("input",calc));
 $("printer").addEventListener("change",applyPrinter);
 $("addPrinter").onclick=()=>{const name=$("newPrinterName").value.trim(),power=Number($("newPrinterPower").value);if(!name||!Number.isFinite(power)||power<=0||power>5000){alert("Bitte Modellname und einen gültigen Verbrauch zwischen 1 und 5000 Watt eingeben.");return;}const machine=Number($("newPrinterMachine").value);if(!Number.isFinite(machine)||machine<0||machine>1000){alert("Bitte gültige Maschinenkosten zwischen 0 und 1000 Euro pro Stunde eingeben.");return;}const id="custom_"+Date.now().toString(36);customPrinters.push({id,name,power,machine});saveCustomPrinters();$("newPrinterName").value="";$("newPrinterPower").value="120";$("newPrinterMachine").value="0.25";renderPrinterOptions();renderPrinterSuggestions();$("printer").value=id;applyPrinter();renderPrinters();};
 $("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
-$("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
+$("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:105,electricity:.35,machine:.25,pack:.5,waste:5,margin:30,platformFee:0,paymentFee:0,actualPrice:""}).forEach(([k,v])=>$(k).value=v);calc()};
 $("print").onclick=()=>window.print();
 $("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({id:"material_"+Date.now().toString(36),name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
-$("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Drucker","Verbrauch (W)","Maschinenkosten €/h","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.printer||"",o.power||"",o.machineRate??"",o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
+$("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Drucker","Verbrauch (W)","Maschinenkosten €/h","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis-Empfehlung","Tatsächlicher Verkaufspreis","Gebühren","Gewinn nach Gebühren","Gewinnmarge (%)","Währung"],...orders.map(o=>[o.name,o.printer||"",o.power||"",o.machineRate??"",o.material,o.grams,o.hours,Number(o.cost||0).toFixed(2),Number(o.recommendedTotal??o.total??0).toFixed(2),o.actualSalePrice??"",Number(o.fees||0).toFixed(2),Number(o.netProfit??o.profit??0).toFixed(2),Number(o.profitMargin||0).toFixed(1),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
 renderPrinterOptions();renderPrinterSuggestions();renderPrinters();renderMaterialOptions();renderOrders();updateDashboard();calc();
 })();
 </script>
